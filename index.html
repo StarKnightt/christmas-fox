@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Christmas Eve Delivery</title>
+  <meta name="description" content="A tiny cozy pixel-art platformer. A little fox in a red scarf delivers presents along a snowy village street on Christmas Eve.">
+  <meta name="theme-color" content="#2e2c6a">
+  <link id="favicon" rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #241f47; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; touch-action: none; }
+    #stage { position: relative; line-height: 0; }
+    canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; outline: none; }
+    /* invisible hit area laid over the pixel-drawn "star it on GitHub" prompt */
+    #star { position: absolute; display: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="320" height="180" tabindex="0" aria-label="Christmas Eve Delivery, a pixel-art platformer"></canvas>
+    <a id="star" href="https://github.com/StarKnightt/christmas-fox" target="_blank" rel="noopener" aria-label="Star Christmas Eve Delivery on GitHub"></a>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

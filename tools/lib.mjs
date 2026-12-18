@@ -1,0 +1,124 @@
+// Shared headless harness: a Vite dev server plus Chromium on the discrete GPU.
+// Teardown is installed before anything can throw, so no server or browser is ever
+// left running, and the run fails loudly if it lands on a software rasteriser.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer, preview } from 'vite';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export async function harness({ width = 1280, height = 720, built = false, noServer = false } = {}) {
+  const allowSoftware = process.argv.includes('--allow-software');
+  let server = null, browser = null;
+  const bye = async (code = 0, why) => {
+    if (why) console.error('[teardown]', why);
+    try { await browser?.close(); } catch { /* already gone */ }
+    try { await server?.close(); } catch { /* already gone */ }
+    try { server?.httpServer?.close(); } catch { /* already gone */ }
+    process.exit(code);
+  };
+  process.on('SIGINT', () => bye(130, 'interrupted'));
+  process.on('SIGTERM', () => bye(143, 'terminated'));
+  process.on('uncaughtException', (e) => bye(1, e));
+  process.on('unhandledRejection', (e) => bye(1, e));
+
+  let url;
+  if (noServer) {
+    url = null;
+  } else if (built) {
+    server = await preview({ root: ROOT, logLevel: 'error', preview: { port: 4319, strictPort: false } });
+    url = server.resolvedUrls.local[0];
+  } else {
+    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5319, strictPort: false } });
+    await server.listen();
+    url = server.resolvedUrls.local[0];
+  }
+
+  const launch = (extra) => chromium.launch({
+    headless: true,
+    ...extra,
+    args: [
+      '--use-angle=d3d11',
+      '--use-gl=angle',
+      '--enable-gpu',
+      '--enable-gpu-rasterization',
+      '--ignore-gpu-blocklist',
+      '--force_high_performance_gpu',
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+  });
+  // Prefer the installed Chrome (no download needed); fall back to Playwright's own build.
+  try { browser = await launch({ channel: 'chrome' }); } catch { browser = await launch({}); }
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  await page.goto('about:blank');
+  const gpu = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+    return { renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown' };
+  });
+  console.log('[gpu]', gpu.renderer);
+  if (!allowSoftware && /swiftshader|llvmpipe|software|basic render|unknown/i.test(gpu.renderer)) {
+    await bye(1, `CPU rasteriser: ${gpu.renderer}`);
+  }
+  return { page, url, errors, bye, browser, gpu };
+}
+
+/**
+ * Plays an input script against the page, deterministically.
+ * Steps are joined with ";":
+ *   keys:frames      hold keys (joined with +; "none" = nothing) for that many 1/60 s frames
+ *   to:243           run along to world x=243 and let go
+ *   warp:2300        test hook: drop the fox onto the street at world x
+ *   wait:<expr>      advance until a JS expression over the info object `i` is true
+ *   finale:1         test hook: skip straight to the last delivery
+ *   shot:name.png    calls onShot(name) so the caller can save a frame
+ * Returns the last info object.
+ */
+export async function runScript(page, script, onShot) {
+  let info = null;
+  for (const step of script.split(';').map((s) => s.trim()).filter(Boolean)) {
+    const at = step.indexOf(':');
+    const k = at < 0 ? step : step.slice(0, at), v = at < 0 ? '1' : step.slice(at + 1);
+    if (k === 'shot') { if (onShot) await onShot(v); continue; }
+    if (k === 'finale') { await page.evaluate(() => window.__game.skipToFinale()); continue; }
+    if (k === 'warp') {
+      // test hook: put the fox down somewhere along the street (it lands on the snow there)
+      info = await page.evaluate((x) => {
+        const G = window.__game, g = G.game;
+        g.fox.x = x; g.fox.y = 100; g.fox.vx = 0; g.fox.vy = 0;
+        g.cam.x = Math.max(0, x - 160);
+        return G.advance(90, {});
+      }, Number(v));
+      continue;
+    }
+    if (k === 'to') {
+      info = await page.evaluate((x) => {
+        const G = window.__game;
+        let i = G.info(), n = 0;
+        while (Math.abs(i.x - x) > 2 && n++ < 900) i = G.advance(1, i.x < x ? { right: 1 } : { left: 1 });
+        n = 0;
+        while ((Math.abs(i.vx) > 1 || !i.onGround) && n++ < 120) i = G.advance(1, {});
+        return i;
+      }, Number(v));
+      continue;
+    }
+    if (k === 'wait') {
+      info = await page.evaluate((src) => {
+        const G = window.__game, fn = new Function('i', `return ${src}`);
+        let i = G.info(), n = 0;
+        while (!fn(i) && n++ < 6000) i = G.advance(1, {});
+        return i;
+      }, v);
+      continue;
+    }
+    const keys = {};
+    for (const key of k.split('+')) if (key !== 'none') keys[key] = true;
+    info = await page.evaluate(([n, ks]) => window.__game.advance(n, ks), [Number(v), keys]);
+  }
+  return info;
+}

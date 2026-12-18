@@ -1,0 +1,10 @@
+node_modules/
+dist/
+# reference stills are for the critic only and are never committed
+refs/*
+!refs/CREDITS.md
+run.log
+*.log
+.DS_Store
+# the launcher used to start the build session and its log are not part of the game
+run-build.ps1
