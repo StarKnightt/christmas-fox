@@ -87,6 +87,7 @@ export const PROPS = [
   { t: 'bench', x: 516, plat: [0, 9, 24] },
   { t: 'pine', x: 560, h: 36 },
   { t: 'bush', x: 584, s: 1 },
+  { t: 'lamp', x: 606, lit: true },
   { t: 'sled', x: 636, plat: [1, 7, 20] },
   { t: 'pole', x: 672 },
   { t: 'snowman', x: 714 },
@@ -122,8 +123,8 @@ export const PROPS = [
   { t: 'pole', x: 1826 },
   { t: 'lamp', x: 1858, lit: true },
   { t: 'bench', x: 1900, plat: [0, 9, 24] },
-  { t: 'pine', x: 1946, h: 38 },
-  { t: 'sled', x: 1976, plat: [1, 7, 20] },
+  { t: 'pine', x: 1928, h: 38 },
+  { t: 'sled', x: 1951, plat: [1, 7, 20] },
   { t: 'pole', x: 2014 },
   // the climb to the chimney of house 4
   { t: 'woodpile', x: 2060, plat: [0, 10, 22] },
@@ -146,6 +147,7 @@ export const PROPS = [
   { t: 'pole', x: 2790 },
   { t: 'snowman', x: 2820, big: true },
   { t: 'sled', x: 2846, plat: [1, 7, 20] },
+  { t: 'lamp', x: 2886, lit: true },
   { t: 'pine', x: 2918, h: 40 },
   { t: 'pole', x: 2944 },
   // present 5 is on the well roof

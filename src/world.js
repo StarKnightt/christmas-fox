@@ -75,7 +75,7 @@ function buildStrings() {
   const anchors = [];
   for (const p of PROPS) {
     if (p.t === 'pole') anchors.push({ x: p.x + 1, y: groundAt(p.x) - 56 });
-    if (p.t === 'birdhouse') anchors.push({ x: p.x + 1, y: groundAt(p.x) - 44 });
+    if (p.t === 'birdhouse') anchors.push({ x: p.x + 1, y: groundAt(p.x) - 38 }); // under the box, on the post
   }
   for (const h of HOUSES) {
     anchors.push({ x: h.x - 5, y: h.eaveY - 2, house: h, side: 0 });

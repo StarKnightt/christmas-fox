@@ -53,11 +53,11 @@ export class Particles {
     }
   }
   /** A firework: an even ring of sparks that fly out, hang and fall, each trailing a short tail. */
-  ring(x, y, n, colors, speed = 60) {
+  ring(x, y, n, colors, speed = 60, fat = false) {
     const off = Math.random() * 6.28;
     for (let i = 0; i < n; i++) {
       const a = off + (i / n) * Math.PI * 2, sp = speed * (0.93 + Math.random() * 0.14);
-      this.add({ k: 'fw', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1 + Math.random() * 0.5, color: colors[i % colors.length], g: 24, drag: 2.5, tw: Math.random() * 6 });
+      this.add({ k: 'fw', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1 + Math.random() * 0.5, color: colors[i % colors.length], g: 24, drag: 2.5, tw: Math.random() * 6, fat });
     }
   }
   smoke(x, y, rich) {
@@ -118,6 +118,7 @@ export class Particles {
           g.fillStyle = p.color;
           if (tx !== x || ty !== y) g.fillRect(tx, ty, 1, 1);
           g.fillStyle = t < 0.3 ? P.snow0 : p.color; g.fillRect(x, y, 1, 1);
+          if (p.fat && t < 0.5) { g.fillStyle = p.color; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = t < 0.3 ? P.snow0 : p.color; g.fillRect(x, y, 1, 1); }
           if (t < 0.12) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
           g.globalAlpha = 1;
           break;

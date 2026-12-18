@@ -119,6 +119,8 @@ export class Game {
       { x: 2098, y: groundAt(2092) - 49, st: 'sit', t: 1.3, face: 1 },
       { x: 3354, y: groundAt(3340) - 16, st: 'sit', t: 0.6, face: -1 },
       { x: this.level.houses[3].x + 30, y: this.level.houses[3].ridgeY, st: 'sit', t: 2.1, face: 1 },
+      { x: 2146, y: groundAt(2142) - 62, st: 'sit', t: 0.9, face: -1, rx: 16, ry: 26 },
+      { x: 2638, y: groundAt(2642) - 62, st: 'sit', t: 1.7, face: 1, rx: 16, ry: 26 },
     ];
     this.cat = { t: 0, meowed: false };
     this.smokeT = 0; this.glint = [];
@@ -404,7 +406,7 @@ export class Game {
     for (const b of this.birds) {
       b.t += dt;
       if (b.st === 'sit') {
-        if (Math.abs(fox.x - b.x) < 30 && Math.abs(fox.y - b.y) < 64 && this.state !== 'title') {
+        if (Math.abs(fox.x - b.x) < (b.rx || 30) && Math.abs(fox.y - b.y) < (b.ry || 64) && this.state !== 'title') {
           b.st = 'fly'; b.t = 0; b.vx = (fox.x < b.x ? 1 : -1) * 46; b.face = Math.sign(b.vx); b.vy = -30; this.sound.chirp();
           this.parts.puff(b.x, b.y, 2, 0.4);
         }
@@ -512,8 +514,9 @@ export class Game {
         if (Math.random() < dt * 70) this.sky.dot(r.x + (Math.random() < 0.3 ? 1 : 0), r.y + 4, Math.random() < 0.5 ? P.gold1 : P.gold2, 0.3, 0, 14);
         if (S.beat >= r.at) {
           const pal = FW_PALS[r.pal];
-          this.sky.ring(r.x, r.y, r.big ? 30 : 18, pal, r.big ? 96 : 60);      // the outer ring
-          this.sky.ring(r.x, r.y, r.big ? 12 : 8, [P.snow0, pal[0]], r.big ? 40 : 30); // and a bright heart
+          this.sky.ring(r.x, r.y, r.big ? 40 : 22, pal, r.big ? 104 : 62, r.big);  // the outer ring
+          if (r.big) this.sky.ring(r.x, r.y, 22, [pal[1], pal[0]], 66, true);      // a second ring inside it
+          this.sky.ring(r.x, r.y, r.big ? 12 : 8, [P.snow0, pal[0]], r.big ? 34 : 30); // and a bright heart
           f.flashes.push({ x: r.x, y: r.y, t: 0, pal: r.pal, big: r.big });
           S.firework(r.pan);
           f.rockets.splice(i, 1);
@@ -698,8 +701,8 @@ export class Game {
       // lit pane is what reads on a small screen.
       if (waving && pop >= 1) {
         const ph = Math.sin(t * 7 + i * 1.7);
-        const reach = f.kid ? 1 : 2;
-        const tip = Math.round(clamp(ph * 1.6, -1, 1) * reach);
+        const reach = f.kid ? 2 : 3;
+        const tip = clamp(Math.round(clamp(ph * 1.6, -1, 1) * reach), wn.x + 2 - (hx + 1), wn.x + wn.w - 3 - (hx + 1));
         const sx = f.wave > 0 ? x + f.w - 1 : x, sy = top + 4;   // shoulder
         const hx0 = hx + 1 + tip, hy0 = top - (f.hat ? 5 : 4) + (tip === 0 ? 0 : 1); // the hand, over the head
         for (let k = 0; k <= 4; k++) {                           // the arm, shoulder to hand
@@ -1113,6 +1116,7 @@ export class Game {
         const near = this.nearDoor === h;
         const dist = Math.abs(fox.x - h.doorCX);
         if (dist > 110) continue;
+        if (this.wayHint && dist < 26) continue; // the fox's own bubble is up: one at a time
         const a = clamp((110 - dist) / 40, 0, 1);
         const bob = Math.round(Math.sin(t * 4) * 1.2);
         const bx = Math.round(sx), by = GY - DOOR_H - 20 + bob;
@@ -1186,7 +1190,7 @@ export class Game {
       if (this.starVisible) {
         const a = clamp((et - 5) / 0.8, 0, 1);
         const label = 'STAR IT ON GITHUB';
-        const tw = textWidth(label), bw = tw + 14, bx = 6, by = 166;
+        const tw = textWidth(label), bw = tw + 14, bx = 10, by = 165;
         g.globalAlpha = a * 0.8;
         drawTextO(g, '*', bx + 1, by + 3, P.gold1, 0, P.ink3);
         drawTextO(g, label, bx + 11, by + 3, P.uiDim, 0, P.ink3);

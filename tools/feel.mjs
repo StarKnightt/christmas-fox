@@ -2,18 +2,39 @@
 //   node tools/feel.mjs
 // Frames are 1/60 s. Distances are game pixels (the fox is about 20 px long).
 import { harness } from './lib.mjs';
+import { groundAt, GY, PROPS, HOUSES, W } from '../src/level.js';
+
+// Where to measure. Both places are read from the level, never typed in: the street has been
+// lengthened twice, and a typed-in x went on "measuring" on a hillside without complaint.
+// 1. The longest run of dead-flat ground with nothing to land on.
+const blocked = (x) => groundAt(x) !== GY
+  || PROPS.some((p) => p.plat && x > p.x + p.plat[0] - 8 && x < p.x + p.plat[0] + p.plat[2] + 8)
+  || HOUSES.some((hs) => x > hs.x - 12 && x < hs.x + hs.w + 12);
+let flat = [0, 0];
+for (let x = 0, s0 = -1; x <= W + 1; x++) {
+  if (x <= W && !blocked(x)) { if (s0 < 0) s0 = x; } else { if (s0 >= 0 && x - s0 > flat[1] - flat[0]) flat = [s0, x]; s0 = -1; }
+}
+if (flat[1] - flat[0] < 220) { console.error(`[FAIL] no flat stretch of 220 px to measure on (longest: ${flat[1] - flat[0]} px)`); process.exit(1); }
+// 2. A ledge to run off: the right-hand edge of the cocoa stall roof.
+const stall = PROPS.find((p) => p.t === 'stall');
+const where = {
+  flat: flat[0] + 108,
+  ledgeX: stall.x + stall.plat[0] + stall.plat[2] - 14,
+  ledgeY: groundAt(stall.x) - stall.plat[1] - 16, // dropped from above: a one-way roof only catches a falling fox
+};
 
 const h = await harness({ width: 640, height: 360 });
 await h.page.goto(h.url);
 await h.page.waitForFunction(() => !!window.__game, null, { timeout: 20000 });
-const out = await h.page.evaluate(() => {
+const out = await h.page.evaluate((where) => {
   const G = window.__game, g = G.game, fox = g.fox, T = G.tune;
   G.setManual(true);
   G.advance(30, {}); G.advance(1, { start: 1 }); G.advance(30, {});
-  const place = (x, y) => { fox.x = x; fox.y = y; fox.vx = 0; fox.vy = 0; g.cam.x = x - 160; };
-  const settle = () => { let n = 0, i = G.info(); while ((!i.onGround || Math.abs(i.vx) > 0.5) && n++ < 240) i = G.advance(1, {}); return i; };
+  // put down in the air: a fox that still thinks it is standing snaps straight to the ground
+  const place = (x, y) => { fox.x = x; fox.y = y; fox.vx = 0; fox.vy = 0; fox.onGround = false; fox.plat = null; g.cam.x = x - 160; };
+  const settle = () => { let n = 0, i = G.advance(2, {}); while ((!i.onGround || Math.abs(i.vx) > 0.5) && n++ < 240) i = G.advance(1, {}); return i; };
   const R = {};
-  const FLAT = 2000; // a long flat stretch of the square
+  const FLAT = where.flat;
 
   // --- run up
   place(FLAT, 152); settle();
@@ -48,11 +69,12 @@ const out = await h.page.evaluate(() => {
   place(FLAT, 152); R.full = jump(60);
   place(FLAT - 100, 152); R.fullRunning = jump(60, { right: 1 });
 
-  // --- coyote time: leave the shed roof, press jump N frames later
+  // --- coyote time: run off the stall roof, press jump N frames later
   R.coyoteFrames = 0;
   for (let late = 0; late <= 12; late++) {
-    place(1200, 100); settle();
+    place(where.ledgeX, where.ledgeY); settle();
     let info = G.info(), guard = 0;
+    if (info.plat !== 'stall') return { error: `the fox is not on the stall roof (on ${info.plat || 'the ground'} at x=${info.x}, y=${info.y})` };
     while (info.onGround && guard++ < 200) info = G.advance(1, { right: 1 });
     for (let k = 0; k < late; k++) info = G.advance(1, { right: 1 });
     info = G.advance(1, { right: 1, jump: 1 });
@@ -70,11 +92,13 @@ const out = await h.page.evaluate(() => {
     for (let f = 0; f < early + 6; f++) { info = G.advance(1, { jump: 1 }); if (info.onGround === false && info.vy < -150 && f >= early - 2) jumped = true; }
     if (jumped) R.bufferFrames = early; else break;
   }
-  R.tune = T;
+  R.tune = T; R.where = where;
   return R;
-});
+}, where);
+if (out.error) { console.error('[FAIL]', out.error); await h.bye(1, out.error); }
 const p = (k, v) => console.log(k.padEnd(34), v);
 console.log('--- how the fox handles (measured in the running game) ---');
+p('measured at', `flat ground round x=${out.where.flat}; ledge = right edge of the stall roof`);
 p('top speed', `${out.tune.maxRun} px/s  (crosses the 320 px screen in ${(320 / out.tune.maxRun).toFixed(1)} s)`);
 p('standstill to top speed', `${out.accel.frames} frames (${(out.accel.frames / 60 * 1000).toFixed(0)} ms), ${out.accel.px} px`);
 p('top speed to standstill', `${out.stop.frames} frames (${(out.stop.frames / 60 * 1000).toFixed(0)} ms), slides ${out.stop.px} px`);
