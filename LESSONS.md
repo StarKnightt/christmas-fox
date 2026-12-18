@@ -21,7 +21,7 @@ here was checked against a running build; the numbers are the ones in `src/`.
 - **A test API on `window`** from day one: `setManual`, `advance(frames, keys)`, `info()`. Every
   screenshot, film strip, feel measurement and bot playthrough in `tools/` hangs off it.
 - **Single-file build**: Vite with `vite-plugin-singlefile` and `base: './'`. Output is one
-  `index.html` (about 133 kB) that runs from any static host.
+  `index.html` (about 135 kB) that runs from any static host.
 
 ## 2. Palette
 
@@ -279,6 +279,10 @@ The ending is sequenced, not just triggered.
 - **"It is in the code" is not "it is on the screen".** The footprints existed from the first
   build and failed the brief anyway, because nobody could see them at normal scale. For every
   line of the brief, find it in a screenshot at 1x, not in the source.
+- **Measure what the brief measures.** "About two minutes", "60 fps" and "runs from the dev
+  script" were each first reported from something nearby: a guess at the length, the cost of
+  a frame, a server started another way. Each turned out to need its own tool, and one of the
+  three claims was false.
 - **Turn every written rule into an assertion.** The check presses the real H key and counts
   the HUD pixels that change, loads the page with a fake host SDK and checks it was called,
   and plays to the ending twice to prove the one-time prompt shows once.
@@ -298,7 +302,6 @@ The ending is sequenced, not just triggered.
 | A scripted screenshot overshot its mark | Closed-loop steps (`to:x`, `wait:<condition>`) instead of timed key holds |
 | Fast-forwarded tests queued a whole song of audio at once | Do not start audio while stepping manually |
 | The last present dropped at the first house meant a 30-second walk to the tree | Iris out and in when the last door is far from the square |
-| Headless frame rate reported 200 fps and proved nothing | Report CPU time per frame alongside it |
 | Orange glow added over blue snow came out white | Re-light the painting (multiply, drain blue); draw halos source-over |
 | Brick, red doors and orange curtains were the fox's own colour | Cool the walls, no red doors, rose curtains |
 | The fox stood on the door slit, then in front of the waving family | Hop aside on the toss, always away from the family's window |
@@ -317,6 +320,12 @@ The ending is sequenced, not just triggered.
 | The level was built by eye and "about two minutes" was never timed. A clean run took 41 s and a first-time-paced run 71 s | Time the level with a bot early: a clean run, and a run with a written-down first-time pace. Then size the street to the target |
 | "Runs at 60 fps" was reported from frame cost, and the reading of 200 fps was put down to an uncapped browser. The screen was a 200 Hz one | Ask the page what rate it is being drawn at, print it, count frames later than 16.7 ms, and run a second pass on a 60 Hz frame clock |
 | The brief says "runs from npm run dev" and the check started Vite through its API, so the script itself was never run | Start the package script as a child process, open the address it prints, play a second, and stop the whole process tree on every way out |
+| A measuring tool held a typed-in x. After the street grew, that x was a hillside, and the tool reported a coyote window of 13 frames for a game tuned to 6 | Tools read their spots from the level data and fail loudly if the fox is not standing where they think |
+| A sled with a flat base was set down on a slope: one end sunk, the other in the air | Flat-based props go on a crest or on level ground. List the props whose ground varies more than a pixel across the base |
+| A string of lights was tied to the middle of a birdhouse and crossed its face | Tie strings to a post or an edge, never across the thing people look at |
+| At a door, the door's own "bring a present" bubble and the fox's "nothing to drop" bubble drew on top of each other | One bubble at a time: hide the standing hint while the reaction shows |
+| Fireworks of single-pixel sparks were lost against the bright warm sky of the finale | The big ones are two rings of sparks drawn as 3 px crosses for the first half of their life, round a bright heart |
+| Fixes made after the last review were reported as part of a reviewed build | A change made after a review has not been reviewed. Run another round, or say so |
 | A prop drawn round its centre had its platform written from its left edge, so the fox stood 14 px beside the roof. The bot knew the numbers and never noticed | Check every platform against its art in a capture; a player who has to look finds what a bot cannot |
 | The moon halo was drawn in fixed colours and went darker than the warmed sky | Pick halo colours lighter than the sky they sit on, per sky |
 | The star bloom was one dithered sprite scaled up over time and showed a seam | Seven pre-drawn sizes |

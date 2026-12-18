@@ -263,3 +263,67 @@ Also changed in this pass:
 Checks after these changes, on source and on the built file: `check.mjs` PASS (finale: fox
 sits 4.6 s after the last drop, star lit 10.0 s after), `pace.mjs` PASS, `devscript.mjs`
 PASS, build 135 kB. Round-5 screenshots are in `checks/round-5/`.
+
+## Round 5
+
+Screenshots: `checks/round-5/`. Critic report: `checks/round-5/critic.md`.
+
+**Critic: 0 MAJOR.** It walked the whole longer street (23 frames, every 170 px), played it
+with real inputs, and viewed 16 of the 22 reference stills. Its verdict on the lengthening:
+the four new stretches are finished to the same standard as the rest, but they are mostly
+running past scenery, and a first play is "about 2 minutes" only at the low end. Its own
+estimate for a real first play is 1:30 to 2:10 to the end card. It advised against adding
+more street: any further length should come from things to do.
+
+All seven earlier MAJORs re-checked as FIXED on the new layout. The well roof now matches
+where the fox stands. The family's wave is improved but only just readable at phone size.
+
+Minor issues it found, and what was done:
+
+| Issue | Done |
+| --- | --- |
+| A sled sat flat on a slope: one end sunk, one in the air | Moved onto the crest of the hill |
+| A string of lights crossed the face of both birdhouses | Strings now tie on under the box, on the post |
+| Two bubbles drew over each other at a door with empty paws | Only the fox's bubble shows while it is up |
+| Two stretches had no lamp for 300 to 600 px | A lamp added in each, on a drift |
+| Fireworks were small rings and confetti | Big ones are two rings of larger sparks; small ones have more sparks |
+| The family's wave was a 1 to 2 px swing | The arm swings 2 px (child) or 3 px (adult) each way, kept inside the pane |
+| The star line sat tight in the corner | Moved 4 px in |
+| A big pine could be climbed and nothing was there | A robin waits at the top of each and flies off when the fox climbs up |
+| `feel.mjs` reported 13 frames of coyote time and 4 of buffer | The tool was wrong, not the game: its typed-in x was a hillside after the street grew. It now reads its spots from the level and fails if the fox is not where it thinks. 6 frames and 7 frames, as tuned |
+
+Not changed: six benches and six sleds share one drawing each; the new stretches ask nothing
+of the player; foreground boughs can rest at top centre or behind the HUD; the area card,
+the door bubble and the hint bar can all be on screen for a moment on a very fast start.
+
+Checks after the fixes, on source and on the built file: `check.mjs` PASS (finale: fox sits
+4.6 s after the last drop, star lit 10.0 s after; 200 fps at 1920x1080 on a 200 Hz screen
+with 0 of 300 frames later than a 60 Hz frame; 60 fps on a 60 Hz frame clock with 0 frames
+over budget), `pace.mjs` PASS (0:59 clean, 1:38 first-time sitting), `devscript.mjs` PASS,
+build 135 kB.
+
+## Round 6 (the last)
+
+Screenshots: `checks/round-6/`. Critic report: `checks/round-6/critic.md`.
+
+**Critic: 0 MAJOR.** It checked each of the nine changes made after round 5 with its own
+captures and marked all nine RIGHT. It re-checked the seven earlier MAJORs: all FIXED. It
+walked the street (20 frames), played from the title to the end card with real inputs, made
+all four climbs first try, mashed keys through the finale, restarted from the end card and
+delivered the houses out of order. Nothing broke and it found no softlock.
+
+It checked `feel.mjs` against its own frame traces: full jump 41 px and 38 frames, coyote
+time 6 frames, jump buffer 7 frames. All four agree.
+
+Its judgment of the length is the same as round 5's: a real first play is about 1:30 to
+2:15 to the end card, which meets "about 2 minutes" at the low end, and a second play is
+one minute. The top thing it would improve is the running between houses (four runs of 5.4
+to 6.7 s with nothing asked of the player).
+
+Nothing in the game was changed after this round, so the build the critic saw is the build
+that is committed. Its remaining minor points are listed in `DONE.md`.
+
+The six stills in `media/stills/` were regenerated from this build and each one viewed.
+
+Final checks on the built file: `check.mjs --built` PASS, `pace.mjs --built` PASS,
+`devscript.mjs` PASS. Numbers are in `DONE.md`.
