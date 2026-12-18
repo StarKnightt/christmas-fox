@@ -107,7 +107,7 @@ export const PROPS = [
   { t: 'pole', x: 1574 },
   { t: 'barrel', x: 1594, plat: [0, 13, 12] },
   { t: 'crates', x: 1610, n: 2, plat: [0, 25, 14] },
-  { t: 'well', x: 1634, plat: [-3, 46, 34] },
+  { t: 'well', x: 1648, plat: [-17, 46, 34] }, // the well is drawn round its centre
   { t: 'lamp', x: 1694, lit: true },
   { t: 'pole', x: 1736 },
   { t: 'mailbox', x: 1752 },

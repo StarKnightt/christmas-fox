@@ -73,8 +73,10 @@ It was built in rounds. After each pass a bot played the whole level and screens
 at fixed moments (`checks/round-N/`). A separate critic then compared those frames side by side
 with reference stills from well-loved pixel-art games, drove the game itself to judge the
 controls, and listed what was wrong. Everything it marked as major was fixed before the next
-round. `PROGRESS.md` is the log of those rounds, `LESSONS.md` is what was learned, and
-`PROMPT.md` is the brief the whole thing was built from.
+round. It took four rounds: the critic found five major problems in the first, one in the
+second, one in the third and none in the fourth. Its reports are kept next to the screenshots
+(`checks/round-N/critic.md`). `PROGRESS.md` is the log of those rounds, `LESSONS.md` is what
+was learned, and `PROMPT.md` is the brief the whole thing was built from.
 
 ### Checking it
 

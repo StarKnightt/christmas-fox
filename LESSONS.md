@@ -21,7 +21,7 @@ here was checked against a running build; the numbers are the ones in `src/`.
 - **A test API on `window`** from day one: `setManual`, `advance(frames, keys)`, `info()`. Every
   screenshot, film strip, feel measurement and bot playthrough in `tools/` hangs off it.
 - **Single-file build**: Vite with `vite-plugin-singlefile` and `base: './'`. Output is one
-  `index.html` (about 132 kB) that runs from any static host.
+  `index.html` (about 133 kB) that runs from any static host.
 
 ## 2. Palette
 
@@ -47,6 +47,12 @@ One palette file, every colour named, nothing picked ad hoc.
   lilac, the forest is a mid blue-violet, only the foreground silhouettes are dark.
 - **Dither with an ordered 4x4 Bayer matrix** for sky bands, glows and haze. It reads as
   intentional pixel texture; random noise reads as dirt.
+- **Keep the checker to a narrow band.** A ramp dithered over its whole height is a wide field
+  of 1 px checkerboard, and scaled up four times it reads as a screen door. Sharpen the test
+  so the mix only happens in the middle of the ramp and the rest is flat colour:
+  `(v - 0.5) * 3.2 + 0.5 > bayer(x, y)`. Haze, lower snow, mist and light pools all use it.
+- **Never scale a dithered sprite.** Nearest-neighbour scaling samples the Bayer pattern
+  unevenly and leaves seams. Pre-draw the sprite at each size it is shown.
 
 ## 3. Depth
 
@@ -71,6 +77,14 @@ everything) with different sizes and speeds.
 - **A foreground shape has to be darker than whatever is behind it.** Boughs painted in a
   mid-indigo vanished against the top of the sky until they were dropped to the ink colour and
   given a line of pale snow on top.
+- **Root foreground shapes outside the frame.** The boughs took four tries. Thin lines read
+  as scratches, then a solid mass with a straight cut at its thick end read as a dark box.
+  What worked: a fan of fronds whose root is above the top edge, each one a feather of needles
+  that swells and then tapers to a point, with lumps of snow on top. Nothing on screen may
+  end in a straight edge that the frame did not make.
+- **Know what the foreground slides over.** At 1.55 times camera speed a bough crosses the
+  whole top of the screen, so it passed over the moon and behind the HUD. Keep it shallower
+  than the things it must not cover (14 px here; the moon starts at 16).
 - **Mountains need faces, not columns.** Shading each pixel column by its own slope made
   vertical ghost stripes. Deciding light or shade from the broad shape, and leaning the boundary
   with height, gives wedge-shaped ridges.
@@ -164,7 +178,7 @@ Units are internal pixels and seconds. The fox is about 12 px wide; a house is 8
 | Tap jump | 17 px high, 18 frames |
 | Coyote time | 0.10 s (6 frames) |
 | Jump buffer | 0.13 s (7 frames) |
-| Camera follow | exponential, rate 7 /s; look-ahead 24 px, rate 2.2 /s |
+| Camera follow | exponential, rate 7 /s; look-ahead 38 px, rate 2.2 /s (about 25 px on screen once the follow lag is taken off) |
 | Screen shake | trauma model, offset = 2.2 px x trauma², decay 1.6 /s |
 
 - **Lower gravity going up than coming down** plus a short hang at the top gives a jump that
@@ -273,3 +287,10 @@ The ending is sequenced, not just triggered.
 | Snow on every pine was one stripe down the lit edge of each tier | Lumps with gaps of green, along both upper edges |
 | "Play again" went to the title and needed a second press | Start the new run directly |
 | A screenshot taken mid-fade made finished text look faint | Take fixed-moment shots after the transition has settled |
+| Foreground boughs ended in a straight vertical cut and read as a clipped box | Root them above the frame; tapered fronds; shallower than the moon |
+| Wide dithered ramps read as a screen door at 4x | Flat colour with a narrow dithered edge |
+| A prop drawn round its centre had its platform written from its left edge, so the fox stood 14 px beside the roof. The bot knew the numbers and never noticed | Check every platform against its art in a capture; a player who has to look finds what a bot cannot |
+| The moon halo was drawn in fixed colours and went darker than the warmed sky | Pick halo colours lighter than the sky they sit on, per sky |
+| The star bloom was one dithered sprite scaled up over time and showed a seam | Seven pre-drawn sizes |
+| A wall lantern sat right where the fox stands to deliver and warmed the wall to fox orange | Put lanterns on the other side of the door |
+| The hero stood small in a corner of the title with a tree tip behind its head | Start it inside the first lamp's pool of light |

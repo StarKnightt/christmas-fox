@@ -266,7 +266,7 @@ export class Game {
     this.parts.update(dt, this.wind); this.sky.update(dt, 0); this.snow.update(dt, this.wind);
     for (const s of this.slots) if (s.on) s.t += dt;
     // control hint fades once the player has moved and jumped
-    const want = this.state === 'play' && this.playT > 1.2 && this.playT < 7 && (fox.moved < 0.5 || fox.jumps < 1) ? 1 : 0;
+    const want = this.state === 'play' && this.playT > 1.2 && this.playT < 7 && this.level.delivered < 1 && (fox.moved < 0.5 || fox.jumps < 1) ? 1 : 0;
     this.hintA += (want - this.hintA) * (1 - Math.exp(-dt * 4));
   }
 

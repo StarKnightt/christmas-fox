@@ -177,3 +177,39 @@ Checks run after the fixes:
 - `node tools/feel.mjs`: unchanged (6 frames to top speed, 41 px full jump, 6 frames of
   coyote time, 7 of jump buffer).
 - `pnpm build`: one `dist/index.html`, 133 kB.
+
+## Round 4: fourth critic round, 0 MAJOR
+
+Critic report: `checks/round-4/critic.md`. A fresh critic judged the build from scratch.
+
+- The round-3 MAJOR (foreground boughs) is confirmed fixed.
+- The six earlier MAJORs were re-checked with the critic's own captures and none has come back.
+- No new MAJOR. The critic rounds stop here, as the brief says.
+
+Two of its minor points were fixed afterwards, because they touch play:
+
+- **The well roof's platform sat 14 px to the right of its art.** The well is drawn round its
+  centre and the platform was written from its left edge. The well moved to sit under its
+  platform, so collision, the present on top and the bot's route are unchanged.
+- **The control hint could stay up over the first delivery.** It now also goes once the first
+  present has been delivered.
+
+The round-4 screenshots in `checks/round-4/` were retaken after these two fixes. Neither
+changes any of the nine fixed moments.
+
+Minor points left as they are: the family's wave is small; the fox passes in front of the
+snowmen; a bough can rest at the top of the frame when the fox stops at house 3 or 4; snow on
+the back pines still reads a little striped; chimneys smoke without embers; a first-time
+player takes about 70 to 100 seconds, a little under the 2 minutes the brief aims for.
+
+Final checks, on the RTX 4060 (renderer printed and asserted on every run):
+
+- `node tools/check.mjs --round=4` and `--built --round=4`: PASS both. Full playthrough, the
+  any-order run, a clean restart, the house rules, no console errors.
+- Finale pacing: fox sits 4.7 s after the last drop, star lit 10.1 s after.
+- Sound: play peak 0.34, finale peak 0.76, no clipping.
+- Frame cost: 0.23 ms per frame in play, 0.41 ms in the finale with 161 particles. The 60 fps
+  budget is 16.7 ms.
+- `pnpm build`: one `dist/index.html`, 133 kB (49 kB gzipped).
+- `node tools/check.mjs --stills`: the six clean 1920x1080 stills in `media/stills/` are from
+  this final build.
