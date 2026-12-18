@@ -43,12 +43,12 @@ export const HOUSES = [
   {
     id: 2, x: 926, w: 98, wallH: 33, roofH: 25, inset: 10, wall: 'brick', tone: 'brick', roof: 'plum',
     door: { x: 42, c: 'sage' }, awning: true, wins: [{ x: 9, y: 9, w: 17, h: 14, main: true, shutters: true }, { x: 79, y: 10, w: 13, h: 13, cat: true, box: true }],
-    chimney: { x: 70, w: 10, h: 13 }, lantern: 60, family: 2, dormer: 22,
+    chimney: { x: 70, w: 10, h: 13 }, lantern: 37, family: 2, dormer: 22,
   },
   {
     id: 3, x: 1246, w: 94, wallH: 32, roofH: 24, inset: 9, wall: 'plank', tone: 'sage', roof: 'brown',
     door: { x: 58, c: 'navy' }, wins: [{ x: 12, y: 9, w: 17, h: 14, main: true, box: true }, { x: 36, y: 10, w: 11, h: 12 }],
-    chimney: { x: 62, w: 9, h: 13 }, lantern: 76, family: 3,
+    chimney: { x: 62, w: 9, h: 13 }, lantern: 53, family: 3,
   },
   {
     id: 4, x: 1770, w: 98, wallH: 34, roofH: 25, inset: 10, wall: 'timber', tone: 'pink', roof: 'teal',
@@ -69,8 +69,9 @@ for (const h of HOUSES) {
  * layer 'back' is painted behind the snow line, 'front' sits on it.
  */
 export const PROPS = [
-  { t: 'sign', x: 30 },
-  { t: 'bush', x: 96, s: 1 },
+  { t: 'fence', x: 0, w: 18 },
+  { t: 'sign', x: 34 },
+  { t: 'bush', x: 60, s: 1 },
   { t: 'lamp', x: 122, lit: true },
   { t: 'sled', x: 150, plat: [1, 7, 20] },
   { t: 'pole', x: 176 },
@@ -95,7 +96,7 @@ export const PROPS = [
   { t: 'birdhouse', x: 1062, plat: [-7, 49, 16] },
   { t: 'bigpine', x: 1112, plat: [-17, 44, 34], plat2: [-11, 62, 22] },
   { t: 'sled', x: 1140, plat: [1, 7, 20] },
-  { t: 'shed', x: 1168, plat: [-2, 36, 50] },
+  { t: 'shed', x: 1176, plat: [-2, 36, 50] },
   { t: 'lamp', x: 1232, lit: true },
   { t: 'bush', x: 1348, s: 1 },
   { t: 'fence', x: 1362, w: 42, plat: [0, 12, 42] },
@@ -129,7 +130,7 @@ export const PROPS = [
 
 export const TREE = { x: 2244, h: 112, w: 66 };
 export const SIT_X = TREE.x - 64;
-export const START_X = 76;
+export const START_X = 100;
 
 /** Presents: where they wait to be found. y is the surface they rest on (height above ground). */
 export const PRESENTS = [

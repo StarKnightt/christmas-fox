@@ -5,6 +5,12 @@ import { u32 } from './pal.js';
 const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Ordered-dither threshold in 0..1 for pixel (x, y). */
 export const bayer = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+/**
+ * Dither test for a ramp, v = wanted density 0..1. The checker is kept to a narrow band in
+ * the middle of the ramp and the rest is flat colour: a whole field of 1 px checker reads as
+ * a screen door once the picture is scaled up.
+ */
+export const band = (v, x, y, k = 3.2) => (v - 0.5) * k + 0.5 > bayer(x, y);
 
 export function rng(seed) {
   let a = seed >>> 0;

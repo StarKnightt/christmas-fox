@@ -2,7 +2,7 @@
 // once at load: a dithered dusk gradient, mountains, a pine forest, a far village,
 // a back row of trees, and dark foreground silhouettes that pass in front of the camera.
 import { P, mix } from './pal.js';
-import { Pix, rng, bayer, clamp, lerp, mk } from './pix.js';
+import { Pix, rng, bayer, band, clamp, lerp, mk } from './pix.js';
 import { VW, VH, W, GY } from './level.js';
 import { paintPine, PINE_BACK, tint } from './art.js';
 
@@ -26,14 +26,14 @@ function paintSky(stops) {
   return px;
 }
 
-function paintMoon(px, cx, cy, r) {
+function paintMoon(px, cx, cy, r, inner = P.sky4, outer = P.sky3) {
   // faint halo rings, dithered
   for (let y = cy - r - 9; y <= cy + r + 9; y++)
     for (let x = cx - r - 9; x <= cx + r + 9; x++) {
       const d = Math.hypot(x - cx, y - cy);
       if (d > r && d < r + 8) {
         const a = 1 - (d - r) / 8;
-        if (a * 0.6 > bayer(x, y)) px.set(x, y, d < r + 3 ? P.sky4 : P.sky3);
+        if (a * 0.6 > bayer(x, y)) px.set(x, y, d < r + 3 ? inner : outer);
       }
     }
   px.disc(cx, cy, r, '#fff3df');
@@ -91,7 +91,7 @@ function paintMountains(width) {
       if (d === 0) c = facingLight ? '#f0c3cf' : P.mtnFarLit;
       // haze swallowing the foothills
       const hz = clamp((y - 100) / 34, 0, 1);
-      if (hz > bayer(x, y)) c = hz > 0.75 && bayer(x + 2, y + 1) < hz - 0.5 ? P.sky7 : P.sky6;
+      if (band(hz, x, y)) c = band(hz - 0.42, x + 2, y + 1) ? P.sky7 : P.sky6;
       px.set(x, y, c);
     }
   }
@@ -123,7 +123,7 @@ function paintForest(width) {
       let c = d < 3 ? P.forestFar : P.forestFar2;
       if (d < 2 && bayer(xx, y) < 0.3) c = '#7477b8';
       const hz = clamp((y - 122) / 26, 0, 1);
-      if (hz > bayer(xx, y)) c = '#8c79b6';
+      if (band(hz, xx, y)) c = '#8c79b6';
       px.set(xx, y, c);
     }
   }
@@ -141,7 +141,7 @@ function paintVillage(width) {
       let c = P.hillSnow;
       if (d === 0) c = P.hillSnowLit;
       else if (d < 3 && bayer(x, y) < 0.4) c = P.hillSnowLit;
-      else if (d > 6 && bayer(x, y) < clamp((d - 6) / 14, 0, 0.8)) c = P.hillSnowSh;
+      else if (d > 6 && band(clamp((d - 6) / 12, 0, 1), x, y)) c = P.hillSnowSh;
       px.set(x, y, c);
     }
   }
@@ -225,41 +225,47 @@ function paintBackPines(width) {
   return px.toCanvas();
 }
 
+/**
+ * One frond of a fir bough: a feather of dark needles that swells a third of the way along
+ * and tapers to a point, leaning toward its tip, with lumps of snow lying on top.
+ */
+function frond(px, x0, y0, dir, L, drop, wid, r) {
+  // snow: lens-shaped lumps with bare needles between them
+  const lump = new Array(L + 1).fill(0);
+  for (let i = 3; i < L - 3;) {
+    const len = 5 + Math.floor(r() * 5), peak = 2 + Math.floor(r() * 2);
+    for (let q = 0; q < len && i + q < L - 2; q++) lump[i + q] = Math.max(1, Math.round(peak * Math.sin(((q + 0.5) / len) * Math.PI)));
+    i += len + 2 + Math.floor(r() * 3);
+  }
+  for (let i = 0; i <= L; i++) {
+    const u = i / L;
+    const y = Math.round(y0 + drop * u + Math.sin(u * Math.PI) * 2); // sagging a little under the snow
+    const env = u < 0.3 ? 0.75 + 0.25 * (u / 0.3) : Math.pow(1 - (u - 0.3) / 0.7, 0.8);
+    const below = Math.round(wid * env * [1, 0.76, 0.9][i % 3]);
+    const above = Math.round(wid * 0.4 * env);
+    for (let j = -above; j <= below; j++) {
+      if (j === below && below > 1 && (i & 1)) continue; // needle tips
+      let c = P.ink;
+      if (j > 0 && j < below - 1 && (i * 3 + j * 5) % 7 === 0) c = P.fg0; // needles catching a little light
+      px.set(x0 + dir * (i + Math.round(j * 0.4)), y + j, c);
+    }
+    const sn = env > 0.12 ? lump[i] : 0;
+    for (let k = 0; k < sn; k++) px.set(x0 + dir * (i + Math.round(-above * 0.4)), y - above - k, k === sn - 1 ? P.fgSnow2 : P.fgSnow);
+  }
+}
+
 function paintForeground(width, keepClear) {
   const px = new Pix(width, VH);
   const r = rng(2024);
   const clear = (x) => keepClear.some(([a, b]) => x > a && x < b);
-  // boughs hanging in from the top of the frame
+  // Fir boughs reaching down into the top of the frame. Each is rooted above the frame, so its
+  // thick end is never on screen, and it never hangs low enough to cross the moon.
   for (let bx = 520; bx < width - 200; bx += 430 + Math.floor(r() * 260)) {
     if (clear(bx)) continue;
     const dir = r() < 0.5 ? 1 : -1;
-    // A heavy snow-laden bough hanging into the top of the frame: two or three broad
-    // layers, each a solid dark mass with a scalloped fringe of needles and snow on top.
-    const n = 2 + Math.floor(r() * 2);
-    for (let k = n - 1; k >= 0; k--) {
-      const len = 46 + Math.floor(r() * 20) - k * 9, slope = 0.1 + k * 0.16;
-      const sx = bx - dir * 8, sy = -2 + k * 6;
-      for (let i = 0; i < len; i++) {
-        const u = i / len;
-        const x = Math.round(sx + i * dir), y = Math.round(sy + i * slope + u * u * 6);
-        // body: thick near the trunk, tapering to the tip, with scallops along the bottom.
-        // It is darker than the top of the sky, or it would vanish against it.
-        const body = (11 - k * 2) * (1 - u * 0.7);
-        const depth = Math.max(2, Math.round(body * (0.6 + 0.4 * Math.abs(Math.sin(i * 0.42 + k)))));
-        for (let j = 0; j < depth; j++) {
-          let c = P.ink;
-          if (j === depth - 1 && (i & 1)) continue;               // needle tips
-          if (j < depth - 2 && (i * 3 + j * 5) % 7 === 0) c = P.fg0; // needles catching a little light
-          px.set(x, y + j, c);
-        }
-        // snow lying along the top, thicker in clumps
-        if (u > 0.04 && u < 0.96) {
-          const sn = 2 + Math.round(1.6 * Math.abs(Math.sin(i * 0.27 + k * 2)));
-          for (let j = 0; j < sn; j++) px.set(x, y - 1 - j + 1, j >= sn - 1 ? P.fgSnow2 : P.fgSnow);
-          if (i % 7 === 3) px.set(x, y + 1, P.fgSnow); // a drip of snow sliding off
-        }
-      }
-    }
+    frond(px, bx, -5, dir, 30 + Math.floor(r() * 8), 19, 6, r);    // behind: shorter and steeper
+    frond(px, bx, -5, -dir, 22 + Math.floor(r() * 8), 16, 5, r);   // a small one reaching the other way
+    frond(px, bx, -5, dir, 50 + Math.floor(r() * 14), 17, 7, r);   // the long one in front
   }
   // fence posts with a rail, close to the lens
   for (let fx = 430; fx < width - 300; fx += 360 + Math.floor(r() * 300)) {
@@ -283,7 +289,7 @@ function paintForeground(width, keepClear) {
       let c = P.fgSnow;
       if (d === 0) c = P.fgSnow2;
       else if (d < 3 && bayer(x, y) < 0.35) c = P.fgSnow2;
-      else if (d > 3 && bayer(x, y) < clamp((d - 3) / 8, 0, 0.7)) c = P.snow5;
+      else if (d > 3 && band(clamp((d - 3) / 7, 0, 1), x, y)) c = P.fgSnow3;
       px.set(x, y, c);
     }
   }
@@ -303,7 +309,7 @@ export function buildBackground() {
   const warmStops = [[0, 2], [14, 3], [27, 4], [39, 5], [50, 6], [61, 7], [74, 8], [90, 9], [VH, 9]];
   const sky = paintSky(stops), skyWarm = paintSky(warmStops);
   const moon = { x: 291, y: 23, r: 7 };
-  paintMoon(sky, moon.x, moon.y, moon.r); paintMoon(skyWarm, moon.x, moon.y, moon.r);
+  paintMoon(sky, moon.x, moon.y, moon.r); paintMoon(skyWarm, moon.x, moon.y, moon.r, P.sky6, P.sky5);
   const rs = rng(99);
   const stars = [];
   while (stars.length < 52) {

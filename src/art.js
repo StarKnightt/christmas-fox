@@ -395,8 +395,8 @@ function tierSnow(th, rnd, big) {
       r += len + gap + Math.floor(rnd() * 2);
     }
   };
-  lay(A, 0.74, big ? 4 : 2, 1);
-  lay(B, 0.5, big ? 2 : 1, 2);
+  lay(A, big ? 0.62 : 0.4, big ? 4 : 2, 2);
+  lay(B, big ? 0.4 : 0.25, big ? 2 : 1, 2);
   return [A, B];
 }
 
@@ -786,8 +786,9 @@ export function paintTree(spec) {
     px.rect(cx - 3, by - 13, 6, 8, P.trunk); px.rect(cx + 1, by - 13, 2, 8, P.trunkD);
     px.rect(cx - 9, by - 8, 18, 8, P.wood1); px.rect(cx - 9, by - 8, 18, 1, P.wood0); px.rect(cx + 7, by - 8, 2, 8, P.wood3);
     for (let i = -6; i < 8; i += 4) px.rect(cx + i, by - 7, 1, 7, P.wood2);
-    px.rect(cx - 9, by - 5, 18, 2, P.red1); px.rect(cx - 9, by - 4, 18, 1, P.red2); px.rect(cx - 1, by - 6, 3, 4, P.gold1);
-    px.rect(cx - 10, by - 9, 20, 1, P.snow0);
+    px.rect(cx - 9, by - 6, 18, 2, P.red1); px.rect(cx - 9, by - 5, 18, 1, P.red2);
+    px.rect(cx - 10, by - 9, 20, 1, P.snow0); px.rect(cx - 8, by - 10, 16, 1, P.snow0);
+    px.rect(cx - 12, by - 2, 24, 2, P.snow0); px.rect(cx - 10, by - 3, 8, 1, P.snow0); px.rect(cx + 3, by - 3, 6, 1, P.snow1);
     const top = by - H + 6, bodyH = H - 6 - 12;
     const tierH = (bodyH / NT) * 1.55;
     const tiers = [];

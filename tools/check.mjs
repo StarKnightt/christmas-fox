@@ -198,7 +198,7 @@ if (report.bad.length) await fail(`invariants broken: ${report.bad.slice(0, 5).j
 await bot('hold', { start: 1 }, 1);
 await bot('hold', {}, 120);
 const again = await info();
-await expect(again.state === 'play' && again.delivered === 0 && again.carry === -1 && Math.abs(again.x - 76) < 3 && again.fin === null, 'play again did not start a clean new run');
+await expect(again.state === 'play' && again.delivered === 0 && again.carry === -1 && Math.abs(again.x - 100) < 3 && again.fin === null, 'play again did not start a clean new run');
 
 // ---- any order works, and a far-away last delivery still gets to the tree ----------------
 if (!stills) {

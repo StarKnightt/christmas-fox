@@ -4,7 +4,7 @@
 // out, red and green lift, and the falloff is stepped and dithered like the rest of the art.
 // Lamps are baked straight into the street; windows, doors, brighter lamps and the big tree
 // become small overlay paintings that are faded in when they come on.
-import { bayer, clamp, mk } from './pix.js';
+import { band, clamp, mk } from './pix.js';
 import { GY, groundAt, DOOR_W, DOOR_H } from './level.js';
 
 const STEPS = 6;
@@ -38,7 +38,7 @@ export function relight(src, x0, y0, w, h, field, own) {
       if (own && own(wx, wy) <= 0.03) continue;
       let k = clamp(field(wx, wy), 0, 1);
       const q = k * STEPS, lo = Math.floor(q);
-      k = (lo + (q - lo > bayer(wx, wy) ? 1 : 0)) / STEPS;
+      k = (lo + (band(q - lo, wx, wy, 2) ? 1 : 0)) / STEPS;
       if (k <= 0) { if (!own) { d[o] = s[i]; d[o + 1] = s[i + 1]; d[o + 2] = s[i + 2]; d[o + 3] = 255; } continue; }
       lit(d, o, s[i], s[i + 1], s[i + 2], k);
     }

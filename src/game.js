@@ -1,6 +1,6 @@
 // Christmas Eve Delivery: game loop, states, camera, deliveries, the finale and all drawing.
 import { P, rgba } from './pal.js';
-import { Pix, mk, clamp, lerp, smooth, easeOut, easeIn, easeInOut, easeBack, easeElastic, bayer, rng } from './pix.js';
+import { Pix, mk, clamp, lerp, smooth, easeOut, easeIn, easeInOut, easeBack, easeElastic, bayer, band, rng } from './pix.js';
 import { VW, VH, W, GY, Level, TREE, SIT_X, START_X, DOOR_W, DOOR_H, groundAt } from './level.js';
 import { Fox, FW, FH, AX, AY, TUNE } from './fox.js';
 import { buildBackground } from './bg.js';
@@ -105,7 +105,7 @@ export class Game {
     this.stateT = 0;
     this.cam = { x: 0, look: 0, trauma: 0, sx: 0, sy: 0 };
     this.warmth = 0; this.warmTarget = 0;
-    this.prints = []; this.printD = 0; this.printRow = 0;
+    this.prints = []; this.printD = 0; this.printRow = 0; this.printGap = 6;
     this.tosses = [];
     this.slots = [0, 0, 0, 0, 0].map(() => ({ on: false, t: 0 }));
     this.playT = 0; this.hintA = 0; this.cardT = -1; this.logoOut = -1; this.hudIn = 0;
@@ -194,7 +194,11 @@ export class Game {
     // a trail of paw prints: one every few pixels of snow covered, left and right in turn
     if (fox.onGround && !fox.plat && Math.abs(fox.vx) > 8) {
       this.printD += Math.abs(fox.vx) * dt;
-      if (this.printD >= 7) { this.printD -= 7; this.printRow ^= 1; this._print(fox.x - fox.face * 5, this.printRow); }
+      if (this.printD >= this.printGap) {
+        this.printD = 0; this.printRow ^= 1;
+        this._print(fox.x - fox.face * 5, this.printRow);
+        this.printGap = this.printRow ? 4 : 9 + Math.random() * 4; // two close together, then a stride
+      }
     }
     this._presents(dt, inp);
     this._houses(dt);
@@ -222,7 +226,7 @@ export class Game {
 
     // camera: smooth follow with a little look-ahead
     const c = this.cam;
-    const lookT = Math.abs(fox.vx) > 20 ? fox.face * 24 : c.look * 0.999;
+    const lookT = Math.abs(fox.vx) > 20 ? fox.face * 38 : c.look * 0.999;
     c.look += (lookT - c.look) * (1 - Math.exp(-dt * 2.2));
     let tx = fox.x - VW / 2 + c.look;
     let rate = 7;
@@ -354,7 +358,7 @@ export class Game {
     let best = null, bd = 1e9, pid = 0;
     if (fox.carry < 0) { for (const p of this.level.presents) if (p.state === 'wait') { const d = Math.abs(p.x - fox.x); if (d < bd) { bd = d; best = p.x; pid = p.id; } } }
     else for (const h of this.level.houses) if (!h.delivered) { const d = Math.abs(h.doorCX - fox.x); if (d < bd) { bd = d; best = h.doorCX; } }
-    this.wayHint = best == null ? null : { t: 0, dir: Math.sign(best - fox.x) || 1, door: fox.carry >= 0, pid };
+    this.wayHint = best == null ? null : { t: 0, dir: Math.abs(best - fox.x) < 16 ? 0 : Math.sign(best - fox.x), door: fox.carry >= 0, pid };
   }
 
   _deliver(h) {
@@ -498,7 +502,7 @@ export class Game {
           const [sx, sy] = spots[n % spots.length];
           f.rockets.push({ x: this.cam.x + sx + (Math.random() - 0.5) * 12, y0: 126, y1: sy + (Math.random() - 0.5) * 8, y: 126, from: S.beat, at, big, pal: n % 4, pan: (sx - 160) / 200 });
         };
-        launch(f.fw, f.fwBeat, f.fw % 3 === 0);
+        launch(f.fw, f.fwBeat, f.fw % 2 === 0);
         if (f.fw > 0) launch(f.fw + 5, f.fwBeat + 0.5, false); // and one on the off-beat
         f.fw++; f.fwBeat += 1;
       }
@@ -508,9 +512,9 @@ export class Game {
         if (Math.random() < dt * 70) this.sky.dot(r.x + (Math.random() < 0.3 ? 1 : 0), r.y + 4, Math.random() < 0.5 ? P.gold1 : P.gold2, 0.3, 0, 14);
         if (S.beat >= r.at) {
           const pal = FW_PALS[r.pal];
-          this.sky.ring(r.x, r.y, r.big ? 26 : 18, pal, r.big ? 80 : 60);      // the outer ring
+          this.sky.ring(r.x, r.y, r.big ? 30 : 18, pal, r.big ? 96 : 60);      // the outer ring
           this.sky.ring(r.x, r.y, r.big ? 12 : 8, [P.snow0, pal[0]], r.big ? 40 : 30); // and a bright heart
-          f.flashes.push({ x: r.x, y: r.y, t: 0, pal: r.pal });
+          f.flashes.push({ x: r.x, y: r.y, t: 0, pal: r.pal, big: r.big });
           S.firework(r.pan);
           f.rockets.splice(i, 1);
         }
@@ -552,7 +556,8 @@ export class Game {
       g.globalCompositeOperation = 'lighter';
       for (const fl of fin.flashes) {
         g.globalAlpha = (1 - fl.t / 0.4) ** 2 * 0.6;
-        g.drawImage(this.lights.flash[fl.pal], Math.round(fl.x - camX - 44), Math.round(fl.y - 44));
+        const fs2 = (fl.big ? this.lights.flashBig : this.lights.flash)[fl.pal];
+        g.drawImage(fs2, Math.round(fl.x - camX - fs2.width / 2), Math.round(fl.y - fs2.height / 2));
       }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       for (const rk of fin.rockets) {
@@ -944,8 +949,8 @@ export class Game {
         // the star comes on with a bloom that opens from it, not a flash over the whole screen
         const u = f.starT / 0.7;
         g.globalAlpha = (1 - u) * (1 - u) * 0.75;
-        const sz = Math.round(96 * (0.5 + 0.5 * easeOut(u))) * 2;
-        g.drawImage(Lg.bloom, tr.star.x - sz / 2, tr.star.y - sz / 2, sz, sz);
+        const bl = Lg.blooms[Math.min(Lg.blooms.length - 1, Math.floor((0.5 + 0.5 * easeOut(u)) * 12) - 6)];
+        g.drawImage(bl, tr.star.x - bl.width / 2, tr.star.y - bl.height / 2);
       }
     }
     for (const b of w.strings.bulbs) {
@@ -1012,7 +1017,7 @@ export class Game {
       }
     }
     // area card
-    if (this.cardT >= 0 && this.cardT < 2.5) {
+    if (!hide && this.cardT >= 0 && this.cardT < 2.5) {
       const ct = this.cardT;
       const a = ct < 0.4 ? ct / 0.4 : ct > 2 ? 1 - (ct - 2) / 0.5 : 1;
       const x0 = Math.round((VW - this.card.width) / 2);
@@ -1082,14 +1087,15 @@ export class Game {
       g.fillStyle = P.ui; g.fillRect(bx - 11, by - 1, 22, 11); g.fillRect(bx - 1, by + 10, 2, 1);
       g.fillStyle = P.uiShade; g.fillRect(bx - 12, by - 2, 1, 1); g.fillRect(bx + 11, by - 2, 1, 1); g.fillRect(bx - 12, by + 10, 1, 1); g.fillRect(bx + 11, by + 10, 1, 1);
       // a present to fetch or a door to find, and the way to it
-      const ix = wh.dir > 0 ? bx - 9 : bx + 2, ax = (wh.dir > 0 ? bx + 3 : bx - 8) + (Math.sin(t * 12) > 0 ? wh.dir : 0);
+      const ix = wh.dir >= 0 ? bx - 9 : bx + 2, ax = (wh.dir >= 0 ? bx + 3 : bx - 8) + (Math.sin(t * 12) > 0 ? wh.dir : 0);
       if (wh.door) {
         g.fillStyle = P.uiShade; g.fillRect(ix, by, 7, 9);
         g.fillStyle = P.plum1; g.fillRect(ix + 1, by + 1, 5, 8);
         g.fillStyle = P.plum0; g.fillRect(ix + 1, by + 1, 5, 1);
         g.fillStyle = P.gold1; g.fillRect(ix + 4, by + 5, 1, 1);
       } else g.drawImage(this.world.presents[wh.pid].plain, ix, by);
-      drawText(g, wh.dir > 0 ? '>' : '<', ax, by + 1, P.uiShade, 0, null);
+      if (wh.dir) drawText(g, wh.dir > 0 ? '>' : '<', ax, by + 1, P.uiShade, 0, null);
+      else { const dy = Math.sin(t * 12) > 0 ? 1 : 0; g.fillStyle = P.uiShade; g.fillRect(ax, by + 2 + dy, 5, 1); g.fillRect(ax + 1, by + 3 + dy, 3, 2); g.fillRect(ax + 2, by + 5 + dy, 1, 2); }
       g.globalAlpha = 1;
     }
     // door prompts
@@ -1160,7 +1166,7 @@ export class Game {
     }
     if (hide) return;
     if (et > 2.8) {
-      g.globalAlpha = (0.84 + 0.16 * Math.sin(t * 3.2)) * clamp((et - 2.8) / 0.5, 0, 1);
+      g.globalAlpha = (0.92 + 0.08 * Math.sin(t * 3.2)) * clamp((et - 2.8) / 0.5, 0, 1);
       drawTextO(g, 'PRESS SPACE TO PLAY AGAIN', VW / 2, 158, P.snow0, 0.5);
       g.globalAlpha = 1;
     }
@@ -1176,9 +1182,9 @@ export class Game {
         const a = clamp((et - 5) / 0.8, 0, 1);
         const label = 'STAR IT ON GITHUB';
         const tw = textWidth(label), bw = tw + 14, bx = 6, by = 166;
-        g.globalAlpha = a * 0.9;
-        drawTextO(g, '*', bx + 1, by + 3, P.gold1, 0);
-        drawTextO(g, label, bx + 11, by + 3, P.uiDim, 0);
+        g.globalAlpha = a * 0.8;
+        drawTextO(g, '*', bx + 1, by + 3, P.gold1, 0, P.ink3);
+        drawTextO(g, label, bx + 11, by + 3, P.uiDim, 0, P.ink3);
         g.globalAlpha = 1;
         if (this.starEl) {
           const s = this.scale || 1;
@@ -1221,7 +1227,7 @@ export class Game {
         }
         a = Math.min(0.42, a) + clamp((y - 20) / 60, 0, 0.18);
         const q = a * 6, lo = Math.floor(q);
-        a = (lo + (q - lo > bayer(x, y) ? 1 : 0)) / 6;
+        a = (lo + (band(q - lo, x, y) ? 1 : 0)) / 6;
         const i = (y * 640 + x) * 4;
         img.data[i] = 246; img.data[i + 1] = 200; img.data[i + 2] = 200; img.data[i + 3] = Math.round(a * 255);
       }

@@ -210,8 +210,9 @@ The ending is sequenced, not just triggered.
    chord, a bloom and the biggest shake in the game.
 5. A wave of light travels out along every string of bulbs on the street, at 430 px/s, and
    presents pop up under the tree one by one.
-6. Rockets climb and open on the beat, two or three in the air at once, each a ring of sparks
-   with tails and a coloured flash; the snow glints gold; the fox wags.
+6. Rockets climb and open on every beat and every off-beat, so two to four are in the air at
+   once, each a ring of sparks with tails and a coloured flash; the snow glints gold; the fox
+   wags.
 7. The end card rises after eight more beats.
 
 - Silence before the moment, then one new thing per beat. Each step is small; the order is
@@ -236,6 +237,12 @@ The ending is sequenced, not just triggered.
   only visible in an 8x crop, never in the full frame.
 - **Assert the GPU in headless runs** and print the renderer string. A software rasteriser
   keeps working, just slower and slightly different, and nobody notices.
+- **"It is in the code" is not "it is on the screen".** The footprints existed from the first
+  build and failed the brief anyway, because nobody could see them at normal scale. For every
+  line of the brief, find it in a screenshot at 1x, not in the source.
+- **Turn every written rule into an assertion.** The check presses the real H key and counts
+  the HUD pixels that change, loads the page with a fake host SDK and checks it was called,
+  and plays to the ending twice to prove the one-time prompt shows once.
 
 ## 10. Mistakes made here, so they need not be made again
 
@@ -262,3 +269,7 @@ The ending is sequenced, not just triggered.
 | The film-strip tool skipped some script steps and filmed the wrong moment | One shared script runner for every tool |
 | The street ran on for 330 px past the last thing worth seeing | End the level at a visible stop (a fence under pines) just past the set-piece |
 | Fireworks made of scattered sparkles read as glitter | An even ring of sparks with tails, a bright heart, a coloured flash, several at once |
+| Footprints were in the code and invisible on screen (2x1 px, the colour of every other shadow) | 3x2 dimples a row below the crest, dark upper wall, white lip, one every 7 px |
+| Snow on every pine was one stripe down the lit edge of each tier | Lumps with gaps of green, along both upper edges |
+| "Play again" went to the title and needed a second press | Start the new run directly |
+| A screenshot taken mid-fade made finished text look faint | Take fixed-moment shots after the transition has settled |

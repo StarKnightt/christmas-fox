@@ -127,3 +127,53 @@ Checks run after the fixes:
 - Sound: play peak 0.30, finale peak 0.65, no clipping.
 - Frame cost: 0.22 ms per frame in play, 0.46 ms in the finale with 171 particles.
 - `pnpm build`: one `dist/index.html`, 132 kB.
+
+## Round 3: third critic round, 1 MAJOR
+
+Critic report: `checks/round-3/critic.md`. A fresh critic confirmed the footprints and all
+five round-1 items as fixed, and found one new MAJOR.
+
+1. **The foreground pine boughs read as a clipped dark box.** Each was a solid mass hanging
+   from the top edge whose thick end stopped in a straight vertical cut, and it slid across
+   the moon and behind the HUD.
+   - Boughs are redrawn as fans of three fronds. Each frond is a feather of needles that
+     swells a third of the way along and tapers to a point, leaning toward its tip, with lumps
+     of snow on top. The root is above the frame, so the thick end is never on screen.
+   - They hang no lower than 14 px, so they pass above the moon (its disc starts at 16 px).
+
+Minor points fixed in the same pass:
+
+- Wide 1 px checkerboard fields (haze, lower snow, mist, light pools) are now flat colour
+  with a narrow dithered edge. A new `band()` helper in `src/pix.js` does it.
+- The moon's halo is always lighter than the sky behind it. On the warm sky it used to show
+  as a row of dark teeth under the moon.
+- The star's bloom is pre-drawn at seven sizes. Scaling one dithered sprite left a seam for a
+  frame or two.
+- The fox starts inside the first lamp's pool of light (x=100, was 76), so it is the warm
+  focus of the title, and no back pine sits behind its head.
+- A fence closes the left end of the street.
+- Wall lanterns on houses 3 and 4 moved to the other side of the door, so the wall behind
+  the fox's hop spot stays cool.
+- Paw prints fall in pairs with slightly uneven strides.
+- The hint bubble points straight down when the door or present is right under the fox.
+- Hearts have a pale edge. The end-card prompt is steady white and the GitHub line is dimmer.
+- Camera look-ahead is 38 px (was 24).
+- Every other firework is a big one, with a wide flash on the sky.
+- The tree stands in a plain tub with a ribbon and a skirt of snow.
+- Snow on the small pines is short dabs at the shoulders of each tier.
+- The shed is 8 px closer to house 4, which widens the jump to the roof.
+- Recording mode also hides the area card.
+
+Left as they are, on purpose: the fox passes in front of the snowmen; platform edges give a
+few pixels of grace past the art; a bot's run is under a minute.
+
+Checks run after the fixes:
+
+- `node tools/check.mjs --round=4` and `--built --round=4`: PASS both, including the
+  any-order run, the restart and the house rules.
+- Finale pacing: fox sits 4.7 s after the last drop, star lit 10.1 s after.
+- Sound: play peak 0.35, finale peak 0.78, no clipping.
+- Frame cost: 0.23 ms per frame in play, 0.45 ms in the finale with 159 particles.
+- `node tools/feel.mjs`: unchanged (6 frames to top speed, 41 px full jump, 6 frames of
+  coyote time, 7 of jump buffer).
+- `pnpm build`: one `dist/index.html`, 133 kB.

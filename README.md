@@ -88,7 +88,8 @@ node tools/warmth.mjs           # prints how much warmer the frame gets with eac
 
 The check fails if the bot cannot deliver all five presents and reach the end card, if the fox
 ever ends up under the ground or outside the street, if anything is logged to the console as an
-error, if the game is silent or clipping, or if the frame rate drops below 60.
+error, if the game is silent or clipping, if the frame rate drops below 60, if `H` does not hide
+and restore the HUD, or if the "star it on GitHub" line shows during play or more than once.
 
 ## Stills
 

@@ -20,7 +20,7 @@ const HEART = ['.#.#.', '#####', '#####', '.###.', '..#..'];
 const heartCache = new Map();
 function heart(color) {
   let c = heartCache.get(color);
-  if (!c) { const px = new Pix(5, 5); px.sprite(HEART, { '#': color }, 0, 0); px.set(1, 1, P.snow0); c = px.toCanvas(); heartCache.set(color, c); }
+  if (!c) { const px = new Pix(7, 7); px.sprite(HEART, { '#': color }, 1, 1); px.set(2, 2, P.snow0); px.outline(P.snow0); c = px.toCanvas(); heartCache.set(color, c); }
   return c;
 }
 
@@ -140,7 +140,7 @@ export class Particles {
         }
         case 'heart': {
           g.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
-          g.drawImage(heart(p.color), x - 2, y - 2);
+          g.drawImage(heart(p.color), x - 3, y - 3);
           g.globalAlpha = 1;
           break;
         }
@@ -283,8 +283,9 @@ export function buildLights() {
     // drawn additively: small coloured lights against the dark, where adding is what light does
     star: glowCanvas(46, '#ffd873', 1.5, 1),
     starCore: glowCanvas(14, '#fff7d0', 1.1, 1),
-    bloom: glowCanvas(96, '#ffe2a0', 1.25, 1, 8),
+    blooms: [48, 56, 64, 72, 80, 88, 96].map((r) => glowCanvas(r, '#ffe2a0', 1.25, 1, 8)),
     flash: ['#ffd873', '#ff9ad6', '#8fc8ff', '#8ff0a8'].map((c) => glowCanvas(44, c, 1.7, 0.85)),
+    flashBig: ['#ffd873', '#ff9ad6', '#8fc8ff', '#8ff0a8'].map((c) => glowCanvas(84, c, 1.5, 0.8)),
     fox: glowCanvas(18, '#ffe2b0', 1.8, 0.55),
     warmBulb: glowCanvas(5, '#ffc45e', 1.3, 1),
     warmBulbBig: glowCanvas(9, '#ffd070', 1.5, 0.9),

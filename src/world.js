@@ -1,7 +1,7 @@
 // Composes the static play layer once: back props, houses, the snow ground with baked
 // contact shadows, then the props that stand on the snow. Also lays out the ropes of lights.
 import { P } from './pal.js';
-import { Pix, rng, bayer, clamp, mk } from './pix.js';
+import { Pix, rng, bayer, band, clamp, mk } from './pix.js';
 import { W, VH, GY, groundAt, HOUSES, PROPS, TREE, DOOR_W } from './level.js';
 import { paintHouse, paintProp, paintTree, presentCanvases, BULB_COLORS } from './art.js';
 import { relight, lampLight, houseLight, doorLight, treeLight } from './light.js';
@@ -27,7 +27,7 @@ function paintGround(shadows) {
       else if (d < 5) c = slope > 1 ? P.snow2 : bayer(x, y) < 0.25 + d * 0.1 ? P.snow2 : P.snow1;
       else {
         const t = clamp((d - 5) / 22, 0, 1);
-        c = bayer(x, y) < t * 0.9 ? P.snow3 : P.snow2;
+        c = band(t * 0.9, x, y) ? P.snow3 : P.snow2;
       }
       px.set(x, y, c);
     }

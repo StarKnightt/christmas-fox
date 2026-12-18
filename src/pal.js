@@ -173,6 +173,7 @@ export const P = {
   fg2: '#40438a',
   fgSnow: '#8f9bd8',
   fgSnow2: '#aab5e8',
+  fgSnow3: '#7783c7',
 
   // ui
   ui: '#fff6e6',
