@@ -42,7 +42,7 @@ export const HOUSES = [
   },
   {
     id: 2, x: 926, w: 98, wallH: 33, roofH: 25, inset: 10, wall: 'brick', tone: 'brick', roof: 'plum',
-    door: { x: 42, c: 'sage' }, awning: true, wins: [{ x: 9, y: 9, w: 17, h: 14, main: true, shutters: true }, { x: 70, y: 10, w: 13, h: 13, cat: true, box: true }],
+    door: { x: 42, c: 'sage' }, awning: true, wins: [{ x: 9, y: 9, w: 17, h: 14, main: true, shutters: true }, { x: 79, y: 10, w: 13, h: 13, cat: true, box: true }],
     chimney: { x: 70, w: 10, h: 13 }, lantern: 60, family: 2, dormer: 22,
   },
   {
@@ -118,6 +118,7 @@ export const PROPS = [
   { t: 'pole', x: 2052 },
   { t: 'snowman', x: 2076, big: true },
   { t: 'lamp', x: 2104, lit: true },
+  { t: 'bench', x: 2116, plat: [0, 9, 24] },
   { t: 'pole', x: 2150 },
   { t: 'pole', x: 2338 },
   { t: 'lamp', x: 2360, lit: true },

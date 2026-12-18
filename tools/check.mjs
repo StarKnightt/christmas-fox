@@ -98,7 +98,7 @@ const snap = async (checkName, stillName) => { const n = stills ? stillName : ch
 await bot('hold', {}, 90);
 await snap('1-title', '1-title');
 await bot('hold', { start: 1 }, 1);
-await bot('hold', {}, 80);
+await bot('hold', {}, 110); // the area card and its subtitle are fully in by now
 await expect((await info()).state === 'play', 'game did not start');
 await snap('2-start-of-street', null);
 
@@ -180,7 +180,7 @@ console.log(`[finale] last present dropped at t=${beforeLast.t}s; fox sat down $
 await expect(starred.t - beforeLast.t < 11.5, 'the finale takes too long to reach the star');
 await bot('hold', {}, 2);
 await snap('6b-star-flash', null);
-await waitFor('i.starT >= 2.6', 600);
+await waitFor('i.starT >= 3.9', 600);
 await snap('6-final-tree-moment', '5-the-tree-lighting-up');
 await waitFor('i.state === "end"', 1800);
 await expect((await info()).state === 'end', 'never reached the end card');
@@ -198,7 +198,7 @@ if (report.bad.length) await fail(`invariants broken: ${report.bad.slice(0, 5).j
 await bot('hold', { start: 1 }, 1);
 await bot('hold', {}, 120);
 const again = await info();
-await expect(again.state === 'title' && again.delivered === 0 && again.carry === -1, 'play again did not return to a clean title');
+await expect(again.state === 'play' && again.delivered === 0 && again.carry === -1 && Math.abs(again.x - 76) < 3 && again.fin === null, 'play again did not start a clean new run');
 
 // ---- any order works, and a far-away last delivery still gets to the tree ----------------
 if (!stills) {
@@ -300,7 +300,55 @@ if (!stills) {
   if (playStats.fps < 58 || finaleStats.stats.fps < 58) await fail(`frame rate below 60: ${fpsLine}`);
 }
 
+// ---- house rules: recording mode, the one-time star nudge, the optional host SDK ---------
+if (!stills) {
+  await page.addInitScript(() => { window.Wavedash = { init() { window.__wavedashInit = (window.__wavedashInit || 0) + 1; } }; });
+  await page.evaluate(() => { try { localStorage.clear(); } catch { /* none */ } });
+  await page.reload();
+  await page.waitForFunction(() => !!window.__game, null, { timeout: 20000 });
+  // H is a real key, so press it for real: it hides every piece of UI, and again brings it back
+  await page.locator('#game').focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(3200);
+  const hud = () => page.evaluate(() => Array.from(document.getElementById('game').getContext('2d').getImageData(6, 4, 56, 14).data));
+  const diff = (p, q) => { let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i] !== q[i] || p[i + 1] !== q[i + 1] || p[i + 2] !== q[i + 2]) n++; return n; };
+  const hudOn = await hud();
+  await page.keyboard.press('KeyH'); await page.waitForTimeout(120);
+  const hudOff = await hud();
+  await page.keyboard.press('KeyH'); await page.waitForTimeout(120);
+  const hudBack = await hud();
+  const hid = { hudPixelsHidden: diff(hudOn, hudOff), hudPixelsBack: diff(hudOff, hudBack) };
+  const rules = await page.evaluate(() => {
+    const G = window.__game, star = document.getElementById('star');
+    const shown = () => getComputedStyle(star).display !== 'none';
+    const toEnd = () => { G.skipToFinale(); let n = 0; while (G.info().state !== 'end' && n++ < 6000) G.advance(1, {}); G.advance(450, {}); };
+    const out = { wavedash: window.__wavedashInit === 1 };
+    out.starDuringPlay = shown();
+    G.setManual(true);
+    G.advance(30, {});
+    // the star nudge: once, after the ending, remembered
+    toEnd();
+    out.starAtEnd = shown();
+    out.link = star.getAttribute('href');
+    let stored = null; try { stored = Object.keys(localStorage).map((k) => k + '=' + localStorage.getItem(k)).join(','); } catch { /* none */ }
+    out.stored = stored;
+    G.advance(1, { start: 1 }); G.advance(120, {});
+    out.starInSecondRun = shown();
+    out.secondRun = G.info().state;
+    toEnd();
+    out.starSecondEnding = shown();
+    return out;
+  });
+  Object.assign(rules, hid);
+  console.log('[rules] ' + JSON.stringify(rules));
+  await expect(rules.wavedash, 'Wavedash.init() was not called when the SDK is present');
+  await expect(rules.hudPixelsHidden > 150 && rules.hudPixelsBack > 150, 'H did not hide and restore the HUD');
+  await expect(!rules.starDuringPlay, 'the star prompt showed during play');
+  await expect(rules.starAtEnd && rules.link === 'https://github.com/StarKnightt/christmas-fox', 'the star prompt did not show after the ending');
+  await expect(rules.secondRun === 'play' && !rules.starInSecondRun && !rules.starSecondEnding, 'the star prompt showed more than once');
+}
+
 if (h.errors.length) await fail(`console errors: ${h.errors.join(' | ')}`);
 console.log(`[shots] ${shots.length} saved to ${path.relative(ROOT, outDir)}: ${shots.join(', ')}`);
-console.log('[PASS] full playthrough, all five presents delivered, end card reached, restart clean, no console errors');
+console.log('[PASS] full playthrough, all five presents delivered, end card reached, restart clean, house rules hold, no console errors');
 await h.bye(0);

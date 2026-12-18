@@ -105,7 +105,7 @@ export class Game {
     this.stateT = 0;
     this.cam = { x: 0, look: 0, trauma: 0, sx: 0, sy: 0 };
     this.warmth = 0; this.warmTarget = 0;
-    this.prints = [];
+    this.prints = []; this.printD = 0; this.printRow = 0;
     this.tosses = [];
     this.slots = [0, 0, 0, 0, 0].map(() => ({ on: false, t: 0 }));
     this.playT = 0; this.hintA = 0; this.cardT = -1; this.logoOut = -1; this.hudIn = 0;
@@ -172,11 +172,7 @@ export class Game {
 
     if (this.state === 'title') {
       if (inp.start && !this.iris) {
-        this.state = 'play'; this.stateT = 0; this.playT = 0;
-        this.logoOut = 0; this.cardT = -0.7;
-        fox.control = true;
-        if (!this.manual) this.sound.init(); // a fast-forwarding test must not queue a whole song at once
-        this.sound.ui(); this.sound.startMusic();
+        this._begin(false);
         inp.jumpPressed = false; // the press that starts the game is not also a jump
       }
     } else if (this.state === 'play') {
@@ -184,7 +180,7 @@ export class Game {
       this.hudIn = Math.min(1, this.hudIn + dt * 1.6);
     } else if (this.state === 'end') {
       this.endT += dt;
-      if (inp.start && this.endT > 1.6 && !this.iris) this.iris = { t: 0, dir: -1, then: () => { this.reset(); this.iris = { t: 0, dir: 1 }; } };
+      if (inp.start && this.endT > 1.6 && !this.iris) this.iris = { t: 0, dir: -1, then: () => { this.reset(); this._begin(true); this.iris = { t: 0, dir: 1 }; } };
     }
     if (this.logoOut >= 0) this.logoOut += dt;
     if (this.cardT > -1 && this.cardT < 10) this.cardT += dt;
@@ -195,6 +191,11 @@ export class Game {
 
     fox.update(dt, inp);
     this._foxEvents();
+    // a trail of paw prints: one every few pixels of snow covered, left and right in turn
+    if (fox.onGround && !fox.plat && Math.abs(fox.vx) > 8) {
+      this.printD += Math.abs(fox.vx) * dt;
+      if (this.printD >= 7) { this.printD -= 7; this.printRow ^= 1; this._print(fox.x - fox.face * 5, this.printRow); }
+    }
     this._presents(dt, inp);
     this._houses(dt);
     this._critters(dt);
@@ -276,12 +277,11 @@ export class Game {
           pr.puff(e.x, e.y, Math.round(4 + m * 7), 0.6 + m * 0.7);
           if (e.fall > 46) this.cam.trauma = Math.min(1, this.cam.trauma + 0.28 + m * 0.2);
           if (e.plat && e.plat.kind === 'sled') { const d = this.world.dyn.find((q) => q.p === e.plat.prop); if (d) { d.sv = 3.2; } S.jingle(); }
-          if (!e.plat) { this._print(e.x - 3, e.y); this._print(e.x + 3, e.y); }
+          if (!e.plat) { this._print(e.x - 3, 0); this._print(e.x + 3, 1); }
           break;
         }
         case 'step':
           S.step(e.front);
-          if (!fox.plat) this._print(e.x, e.y);
           pr.kick(e.x, e.y, fox.face);
           break;
         case 'skid': S.skid(); pr.puff(e.x, e.y, 5, 0.8, e.dir); break;
@@ -298,9 +298,10 @@ export class Game {
     fox.events.length = 0;
   }
 
-  _print(x, y) {
+  /** A paw print in the snow. row 0 is the near side of the track, row 1 the far side. */
+  _print(x, row) {
     x = Math.round(x);
-    this.prints.push({ x, y: groundAt(x), t: 0 });
+    this.prints.push({ x, y: groundAt(x) + 1 + row, t: 0 });
     if (this.prints.length > 150) this.prints.shift();
   }
 
@@ -308,7 +309,7 @@ export class Game {
     const fox = this.fox, L = this.level;
     for (const p of L.presents) {
       p.t += dt;
-      if (p.state === 'wait' && fox.carry < 0 && this.state === 'play' && Math.abs(fox.x - p.x) < 9 && Math.abs((fox.y - 7) - (p.y - 4)) < 12) {
+      if (p.state === 'wait' && fox.carry < 0 && this.state === 'play' && Math.abs(fox.x - p.x) < 9 && fox.y - p.y > -27 && fox.y - p.y < 15) {
         p.state = 'carried'; fox.carry = p.id; fox.happy = 0.5;
         fox.sx = 1.18; fox.sy = 0.84;
         this.sound.pickup();
@@ -334,6 +335,15 @@ export class Game {
     }
   }
 
+  /** Start a run. again: straight from the end card, so the title lettering is skipped. */
+  _begin(again) {
+    this.state = 'play'; this.stateT = 0; this.playT = 0;
+    this.logoOut = again ? -1 : 0; this.cardT = -0.7;
+    this.fox.control = true;
+    if (!this.manual) this.sound.init(); // a fast-forwarding test must not queue a whole song at once
+    this.sound.ui(); this.sound.startMusic();
+  }
+
   /** The drop key was pressed where it can do nothing: answer anyway, and point the way. */
   _nope() {
     const fox = this.fox;
@@ -341,10 +351,10 @@ export class Game {
     this.sound.nope();
     if (fox.onGround) this.parts.puff(fox.x, fox.y, 3, 0.45);
     // where to go: the nearest present if the paws are empty, otherwise the nearest dark door
-    let best = null, bd = 1e9;
-    if (fox.carry < 0) { for (const p of this.level.presents) if (p.state === 'wait') { const d = Math.abs(p.x - fox.x); if (d < bd) { bd = d; best = p.x; } } }
+    let best = null, bd = 1e9, pid = 0;
+    if (fox.carry < 0) { for (const p of this.level.presents) if (p.state === 'wait') { const d = Math.abs(p.x - fox.x); if (d < bd) { bd = d; best = p.x; pid = p.id; } } }
     else for (const h of this.level.houses) if (!h.delivered) { const d = Math.abs(h.doorCX - fox.x); if (d < bd) { bd = d; best = h.doorCX; } }
-    this.wayHint = best == null ? null : { t: 0, dir: Math.sign(best - fox.x) || 1, door: fox.carry >= 0 };
+    this.wayHint = best == null ? null : { t: 0, dir: Math.sign(best - fox.x) || 1, door: fox.carry >= 0, pid };
   }
 
   _deliver(h) {
@@ -489,8 +499,8 @@ export class Game {
           f.rockets.push({ x: this.cam.x + sx + (Math.random() - 0.5) * 12, y0: 126, y1: sy + (Math.random() - 0.5) * 8, y: 126, from: S.beat, at, big, pal: n % 4, pan: (sx - 160) / 200 });
         };
         launch(f.fw, f.fwBeat, f.fw % 3 === 0);
-        if (f.fw > 0 && f.fw % 2 === 0) launch(f.fw + 5, f.fwBeat + 0.5, false);
-        f.fw++; f.fwBeat += f.fw < 2 ? 2 : 1;
+        if (f.fw > 0) launch(f.fw + 5, f.fwBeat + 0.5, false); // and one on the off-beat
+        f.fw++; f.fwBeat += 1;
       }
       for (let i = f.rockets.length - 1; i >= 0; i--) {
         const r = f.rockets[i];
@@ -595,9 +605,11 @@ export class Game {
     // footprints
     for (const p of this.prints) {
       if (p.x < camX - 4 || p.x > camX + VW + 4) continue;
-      g.globalAlpha = p.t > 10 ? 1 - (p.t - 10) / 4 : 1;
-      g.fillStyle = P.snow3; g.fillRect(p.x, p.y, 2, 1);
-      g.fillStyle = P.snow2; g.fillRect(p.x, p.y + 1, 2, 1);
+      // pressed in over the first tenth of a second, then slowly snowed over
+      g.globalAlpha = (p.t > 9 ? 1 - (p.t - 9) / 5 : 1) * clamp(p.t / 0.08, 0.4, 1);
+      g.fillStyle = P.snow5; g.fillRect(p.x - 1, p.y, 3, 1);
+      g.fillStyle = P.snow4; g.fillRect(p.x - 1, p.y + 1, 3, 1);
+      g.fillStyle = P.snow0; g.fillRect(p.x - 1, p.y + 2, 3, 1); g.fillRect(p.x + 2, p.y + 1, 1, 1);
     }
     g.globalAlpha = 1;
     for (const q of this.glint) {
@@ -680,11 +692,11 @@ export class Game {
       if (waving && pop >= 1) {
         const ph = Math.sin(t * 9 + i * 1.7);
         const dir = f.wave, ax = dir > 0 ? x + f.w - 1 : x, ay = top + 4;
-        const tip = ph > 0.4 ? 2 : ph < -0.4 ? 0 : 1;
+        const tip = ph > 0.5 ? 3 : ph > 0 ? 2 : ph > -0.5 ? 1 : 0;
         const hx = ax + dir * tip - (dir < 0 ? 1 : 0);
         g.fillRect(ax + dir, ay - 1, 1, 2);
-        g.fillRect(ax + dir * (tip > 0 ? 2 : 1), ay - 3, 1, 2);
-        g.fillRect(hx, ay - 5, 2, 2);
+        g.fillRect(ax + dir * (tip > 1 ? 2 : 1), ay - 3, 1, 2);
+        g.fillStyle = '#ffd9c2'; g.fillRect(hx, ay - 5, 2, 2); g.fillStyle = SIL;
       }
     });
   }
@@ -874,7 +886,7 @@ export class Game {
       if (!vis(l.x, 50)) continue;
       const fl = 1 + 0.04 * Math.sin(t * 9 + l.x) + 0.03 * Math.sin(t * 23 + l.x * 2);
       g.globalAlpha = clamp((0.4 + 0.6 * l.lv) * fl, 0, 1); g.drawImage(Lg.lamp, l.x - Lg.lamp.width / 2, l.y - Lg.lamp.height / 2);
-      g.globalAlpha = 0.3 + 0.5 * l.lv; g.drawImage(Lg.cone.c, Math.round(l.x - Lg.cone.ox), l.y + 3);
+      g.globalAlpha = 0.5 + 0.5 * l.lv; g.drawImage(Lg.cone.c, Math.round(l.x - Lg.cone.ox), l.y + 3);
     }
     for (const l of w.lanterns) if (vis(l.x, 20)) { g.globalAlpha = 0.7 + 0.06 * Math.sin(t * 8); g.drawImage(Lg.small, Math.round(l.x - Lg.small.width / 2), Math.round(l.y - Lg.small.height / 2)); }
     for (const a of w.houses) {
@@ -993,8 +1005,8 @@ export class Game {
         const u = (t * 1.7) % 1;
         drawSparkle(g, gx, gy, u > 0.3 && u < 0.7 ? 2 : 1, P.snow0, Math.sin(u * Math.PI));
         if (!hide) {
-          g.globalAlpha = 0.8 + 0.2 * Math.sin(t * 3.2);
-          drawTextO(g, 'PRESS SPACE TO START', VW / 2, 74, P.ui, 0.5);
+          g.globalAlpha = 0.9 + 0.1 * Math.sin(t * 3.2);
+          drawTextO(g, 'PRESS SPACE TO START', VW / 2, 74, P.snow0, 0.5);
           g.globalAlpha = 1;
         }
       }
@@ -1076,7 +1088,7 @@ export class Game {
         g.fillStyle = P.plum1; g.fillRect(ix + 1, by + 1, 5, 8);
         g.fillStyle = P.plum0; g.fillRect(ix + 1, by + 1, 5, 1);
         g.fillStyle = P.gold1; g.fillRect(ix + 4, by + 5, 1, 1);
-      } else g.drawImage(this.world.presents[0].plain, ix, by);
+      } else g.drawImage(this.world.presents[wh.pid].plain, ix, by);
       drawText(g, wh.dir > 0 ? '>' : '<', ax, by + 1, P.uiShade, 0, null);
       g.globalAlpha = 1;
     }
@@ -1149,7 +1161,7 @@ export class Game {
     if (hide) return;
     if (et > 2.8) {
       g.globalAlpha = (0.84 + 0.16 * Math.sin(t * 3.2)) * clamp((et - 2.8) / 0.5, 0, 1);
-      drawTextO(g, 'PRESS SPACE TO PLAY AGAIN', cx, 88, P.ui, 0.5);
+      drawTextO(g, 'PRESS SPACE TO PLAY AGAIN', VW / 2, 158, P.snow0, 0.5);
       g.globalAlpha = 1;
     }
     // a small, one-time nudge to star the project; never during play
@@ -1182,7 +1194,7 @@ export class Game {
     const u = ir.dir < 0 ? 1 - easeInOut(clamp(ir.t, 0, 1)) : easeInOut(clamp(ir.t, 0, 1));
     const cx = Math.round(this.fox.x - clamp(Math.round(this.cam.x), 0, W - VW)), cy = Math.round(this.fox.y - 8);
     const R = u * 380;
-    g.fillStyle = P.ink;
+    g.fillStyle = P.sky2;
     for (let y = 0; y < VH; y++) {
       const dy = y - cy;
       if (Math.abs(dy) >= R) { g.fillRect(0, y, VW, 1); continue; }

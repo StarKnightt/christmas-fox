@@ -381,6 +381,25 @@ export const PINE_BACK = { d: P.backPine3, m: P.backPine2, l: P.backPine, h: P.b
  * A layered conifer. Boughs are drawn tier by tier from the top with a shadowed
  * underside, a lit left flank and snow resting on each shelf.
  */
+/**
+ * Snow on one tier of a conifer, as a thickness per row for its two upper edges: lumps with
+ * gaps of green between them, heavier on the side the light comes from.
+ */
+function tierSnow(th, rnd, big) {
+  const A = new Array(th).fill(0), B = new Array(th).fill(0);
+  const lay = (T, reach, more, gap) => {
+    let r = 0;
+    while (r < th * reach) {
+      const len = 3 + Math.floor(rnd() * (big ? 5 : 3)), thick = 2 + Math.floor(rnd() * more);
+      for (let q = 0; q < len && r + q < th - 2; q++) T[r + q] = Math.max(1, Math.round(thick * Math.sin(((q + 0.5) / len) * Math.PI)));
+      r += len + gap + Math.floor(rnd() * 2);
+    }
+  };
+  lay(A, 0.74, big ? 4 : 2, 1);
+  lay(B, 0.5, big ? 2 : 1, 2);
+  return [A, B];
+}
+
 export function paintPine(px, cx, baseY, h, wMax, pal = PINE_PLAY, rnd = Math.random, snow = 1) {
   const trunkH = Math.max(2, Math.round(h * 0.09));
   px.rect(cx - 1, baseY - trunkH - 1, 3, trunkH + 1, pal.t); px.rect(cx + 1, baseY - trunkH - 1, 1, trunkH + 1, pal.td);
@@ -391,6 +410,7 @@ export function paintPine(px, cx, baseY, h, wMax, pal = PINE_PLAY, rnd = Math.ra
     const t0 = top + (bodyH - tierH) * (k / (n - 1));
     const hw = lerp(wMax * 0.2, wMax * 0.5, (k + 0.6) / n);
     const th = Math.round(tierH);
+    const [snL, snR] = tierSnow(th, rng(cx * 31 + baseY * 17 + h * 7 + k * 101), false);
     for (let r = 0; r < th; r++) {
       const y = Math.round(t0) + r;
       const f = Math.pow((r + 1) / th, 0.85);
@@ -408,15 +428,14 @@ export function paintPine(px, cx, baseY, h, wMax, pal = PINE_PLAY, rnd = Math.ra
         px.set(x, y, c);
       }
       // snow on the upper slope of each tier
-      if (snow && r < th * 0.62) {
+      if (snow) {
         const sl = Math.ceil(cx - half), sr = Math.floor(cx + half);
-        const cov = Math.round((half * 2 + 1) * (0.3 + 0.25 * snow));
-        for (let i = 0; i < cov; i++) {
-          const x = sl + i;
-          if (x > sr) break;
-          if (i === 0 || r === 0 || (i < 3 && rnd() < 0.8) || (r < 2 && rnd() < 0.5)) px.set(x, y, i > cov - 2 ? pal.s1 : pal.s0);
+        if (r === 0) { for (let x = sl; x <= sr; x++) px.set(x, y, pal.s0); }
+        else {
+          const wl = snL[r], wr = snow > 0.52 ? snR[r] : 0;
+          for (let i = 0; i < wl && sl + i <= sr; i++) px.set(sl + i, y, i === wl - 1 && wl > 1 ? pal.s1 : pal.s0);
+          for (let i = 0; i < wr && sr - i > sl + wl + 1; i++) px.set(sr - i, y, i === 0 ? pal.s2 : pal.s1);
         }
-        if (r < 2) px.set(sr, y, pal.s2);
       }
     }
   }
@@ -776,6 +795,7 @@ export function paintTree(spec) {
       const t0 = Math.round(top + (bodyH - tierH) * (k / (NT - 1)));
       const hw = lerp(WT * 0.17, WT * 0.5, (k + 0.7) / NT);
       const th = Math.round(tierH);
+      const [snL, snR] = tierSnow(th, rng(977 + k * 53), true);
       for (let r = 0; r < th; r++) {
         const y = t0 + r;
         const f = Math.pow((r + 1) / th, 0.8);
@@ -798,13 +818,13 @@ export function paintTree(spec) {
           if (r === th - 2 && edge < 0.8) continue;
           px.set(x, y, c);
         }
-        if (r < th * 0.6) {
+        {
           const sl = Math.ceil(cx - half), sr = Math.floor(cx + half);
           if (r < 2) { for (let x = sl; x <= sr; x++) px.set(x, y, x > cx + half * 0.4 ? P.snow1 : P.snow0); }
           else {
-            const wl = Math.max(2, Math.round(5 - r * 0.22 + (rnd() < 0.35 ? 1 : 0))), wr = Math.max(1, Math.round(3.2 - r * 0.2));
-            for (let i = 0; i < wl && sl + i <= sr; i++) px.set(sl + i, y, i === wl - 1 ? P.snow1 : P.snow0);
-            for (let i = 0; i < wr && sr - i > sl + wl + 1; i++) px.set(sr - i, y, i === 0 ? P.snow3 : P.snow2);
+            const wl = snL[r], wr = snR[r];
+            for (let i = 0; i < wl && sl + i <= sr; i++) px.set(sl + i, y, i === wl - 1 && wl > 1 ? P.snow1 : P.snow0);
+            for (let i = 0; i < wr && sr - i > sl + wl + 1; i++) px.set(sr - i, y, i === 0 ? P.snow2 : P.snow1);
           }
         }
       }

@@ -70,8 +70,8 @@ HUD slots are solid boxes; the cloud no longer cuts the moon; the family's wave 
 snow sits on the tops of the big tree's tiers; tree bulbs are 2x2; presents pop up under the
 tree after the star; fireworks are rings of sparks with tails, two or three in the air, each
 with a coloured flash; the "star it on GitHub" line is small text that appears later; the
-street ends at a fence under two pines about 200 px past the tree (it ran on for 330 px of nothing); the carried present
-bounces on take-off and landing; the fox's ears flick while idle.
+street ends at a fence under two pines about 200 px past the tree (it ran on for 330 px of
+nothing); the carried present bounces on take-off and landing; the fox's ears flick while idle.
 
 Checks run after the fixes:
 
@@ -81,4 +81,49 @@ Checks run after the fixes:
   ends at the tree).
 - Sound: context running, play peak 0.31, finale peak 0.78, no clipping.
 - Frame cost: 0.23 ms per frame in play, 0.44 ms in the finale with 135 particles.
+- `pnpm build`: one `dist/index.html`, 132 kB.
+
+## Round 2: second critic round, 1 MAJOR
+
+Critic report: `checks/round-2/critic.md`. It confirmed all five round-1 MAJORs as fixed and
+found one new one.
+
+1. **Footprints could not be seen.** They were 2x1 px dashes on the crest of the snow in the
+   same blue as the shadows under props.
+   - A print is now a 3x2 dimple one row below the crest, dark on its upper wall, with a white
+     lip under it. The fox leaves one every 7 px of snow it covers, left and right in turn,
+     plus a pair where it lands. They fade over the last 5 of their 14 seconds.
+
+Minor points fixed in the same pass:
+
+- The lamp cone is wider and stronger, so it shows under every lamp.
+- Snow on every conifer sits in lumps along both upper edges of each tier. It used to be one
+  long stripe down the left side.
+- House 3: the cat's window moved 9 px right so the fox no longer covers the cat, and lit
+  brick takes less light, which keeps it away from fox orange.
+- The family's waving hand is a pale 2x2 and swings through four positions.
+- A bench fills the left of the tree frame.
+- Fireworks: one on every beat and one on every off-beat, so two to four are in the air.
+- "Press space to play again" starts a new run directly. It used to stop at the title first.
+  The prompt moved to the bottom of the end card, clear of the strings of lights.
+- The iris is dusk violet, not near-black.
+- A present is picked up from up to 27 px above it, so a jump over one still takes it.
+- The hint bubble shows the present it is pointing at, in its own colours.
+- The title prompt is white and no longer dims below 80 %.
+
+Left as they are, on purpose: the fox passes in front of the snowmen; a foreground post can
+cover its feet for a moment; a bot's run is under a minute (a person exploring takes about two).
+
+New in the check: it now asserts the house rules. H pressed on the real keyboard hides and
+restores the HUD (376 pixels change each way), `Wavedash.init()` is called when the SDK is
+present, and the star prompt shows after the first ending only, never in play or on a second
+ending.
+
+Checks run after the fixes:
+
+- `node tools/check.mjs --round=3` and `--built --round=3`: PASS both, including the
+  any-order run, the restart straight into a new run, and the house rules.
+- Finale pacing: fox sits 4.7 s after the last drop, star lit 9.8 to 9.9 s after.
+- Sound: play peak 0.30, finale peak 0.65, no clipping.
+- Frame cost: 0.22 ms per frame in play, 0.46 ms in the finale with 171 particles.
 - `pnpm build`: one `dist/index.html`, 132 kB.

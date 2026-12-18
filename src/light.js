@@ -67,12 +67,14 @@ export function lampLight(l) {
 
 /** A lit house: warm wall round each window, a pool under it on the snow, the porch lantern. */
 export function houseLight(a) {
+  // brick is the one wall close to the fox's own colour once it is lit, so it takes less light
+  const wallK = a.spec.wall === 'brick' ? 0.28 : 0.5;
   return (x, y) => {
     let k = 0;
     for (const wn of a.wins) {
       const dx = Math.max(wn.x - x, 0, x - (wn.x + wn.w - 1)), dy = Math.max(wn.y - y, 0, y - (wn.y + wn.h - 1));
       const d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 8) k = Math.max(k, Math.pow(1 - d / 8, 1.4) * 0.5);
+      if (d < 8) k = Math.max(k, Math.pow(1 - d / 8, 1.4) * wallK);
       if (y >= GY - 1) {
         const ex = (x - (wn.x + wn.w / 2)) / (wn.w * 1.5), ey = (y - (GY + 6)) / 11;
         const e = Math.sqrt(ex * ex + ey * ey);

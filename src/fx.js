@@ -279,7 +279,7 @@ export function buildLights() {
     window: halo(15, [[0, 0.42, '#ffd98a'], [0.55, 0.26, '#ffb860'], [1, 0, '#f39a5c']]),
     small: halo(9, [[0, 0.9, '#fff1c0'], [0.3, 0.6, '#ffcf7a'], [0.65, 0.25, '#f9a65c'], [1, 0, '#ee8a5e']]),
     shaft: wedge(15, 40, 34, 14, 0.34),
-    cone: wedge(5, 46, 46, 0, 0.36),
+    cone: wedge(7, 52, 44, 0, 0.6),
     // drawn additively: small coloured lights against the dark, where adding is what light does
     star: glowCanvas(46, '#ffd873', 1.5, 1),
     starCore: glowCanvas(14, '#fff7d0', 1.1, 1),
