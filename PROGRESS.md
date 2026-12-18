@@ -213,3 +213,53 @@ Final checks, on the RTX 4060 (renderer printed and asserted on every run):
 - `pnpm build`: one `dist/index.html`, 133 kB (49 kB gzipped).
 - `node tools/check.mjs --stills`: the six clean 1920x1080 stills in `media/stills/` are from
   this final build.
+
+## After round 4: three things the end state asks for that had not been shown
+
+A review of the finished build against the end state found three claims that rested on
+inference, and one of them was wrong.
+
+**1. "About 2 minutes to play" was false.** `tools/pace.mjs` (new) times the level twice with
+the bot: a clean run, and a run paced like a first-time player. The pacing is a written list
+of pauses, fixed before the first measurement.
+
+| | Before | After |
+| --- | --- | --- |
+| Street | 2452 px | 3822 px |
+| Clean run, start to end card | 41 s | 59 s |
+| First-time pace, start to end card | 71 s | 89 s |
+| One sitting at that pace, title to a settled end card | 80 s | 98 s |
+
+What changed:
+
+- Four new stretches of street: between houses 1 and 2, 2 and 3, 3 and 4, and 4 and 5. They
+  use the props already drawn (drifts, lamps, pines, benches, sleds, fences, snowmen, poles
+  with strings of lights). One has a snowman on a hilltop, one a pine that can be climbed.
+- Present 2 is now up in a big pine: the crates, then two boughs. It was one hop.
+- Present 3 is now on a birdhouse one hop past the cocoa stall roof.
+- The celebration runs twelve beats before the end card. It was eight.
+
+The pace tool fails the run if a first-time sitting leaves the range 90 to 150 s. The model
+is not a person: real first plays will vary on both sides of 98 s.
+
+**2. "60 fps" had been reported from frame cost.** The check's reading of 200 fps was real
+and vsync-locked: this machine's screen is 1920x1080 at 200 Hz. The check now prints the
+screen's rate, counts frames later than a 60 Hz frame (0 of 300 in play, 0 of 300 in the
+finale), and runs both moments again on a 60 Hz frame clock (60 fps in both, 0.3 and 0.5 ms
+of work per frame, worst 1.7 ms against a 16.7 ms budget).
+
+**3. The `dev` script itself had never been run.** The checks start Vite through its API.
+`tools/devscript.mjs` (new) starts the package script as a child process, opens the address
+it prints and plays the first second, then stops the process tree. It does this through
+`pnpm run dev`, and as the bare `vite` command with `node_modules/.bin` on the PATH, which is
+what `npm run dev` runs. npm itself is not called: this project uses pnpm only.
+
+Also changed in this pass:
+
+- The family waves with an arm raised over the head, drawn dark against the lit pane. The
+  critic had twice called the old 2 px wave unreadable at phone size.
+- The bot's "outside the street" check uses the level's own limits. It had a stale number.
+
+Checks after these changes, on source and on the built file: `check.mjs` PASS (finale: fox
+sits 4.6 s after the last drop, star lit 10.0 s after), `pace.mjs` PASS, `devscript.mjs`
+PASS, build 135 kB. Round-5 screenshots are in `checks/round-5/`.

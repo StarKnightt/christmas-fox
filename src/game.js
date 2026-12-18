@@ -116,8 +116,8 @@ export class Game {
     this.wind = 0;
     this.birds = [
       { x: this.level.houses[1].x + this.level.houses[1].chimney.x + 4, y: this.level.houses[1].ridgeY - this.level.houses[1].chimney.h, st: 'sit', t: 0, face: -1 },
-      { x: 1068, y: groundAt(1062) - 49, st: 'sit', t: 1.3, face: 1 },
-      { x: 1984, y: groundAt(1970) - 16, st: 'sit', t: 0.6, face: -1 },
+      { x: 2098, y: groundAt(2092) - 49, st: 'sit', t: 1.3, face: 1 },
+      { x: 3354, y: groundAt(3340) - 16, st: 'sit', t: 0.6, face: -1 },
       { x: this.level.houses[3].x + 30, y: this.level.houses[3].ridgeY, st: 'sit', t: 2.1, face: 1 },
     ];
     this.cat = { t: 0, meowed: false };
@@ -520,7 +520,7 @@ export class Game {
         }
       }
       for (let i = f.flashes.length - 1; i >= 0; i--) { f.flashes[i].t += dt; if (f.flashes[i].t > 0.4) f.flashes.splice(i, 1); }
-      if (this.state === 'finale' && f.starT > BEAT * 8) { this.state = 'end'; this.endT = 0; }
+      if (this.state === 'finale' && f.starT > BEAT * 12) { this.state = 'end'; this.endT = 0; }
     }
     for (let k = 0; k < 6; k++) if (f.tiers[k] >= 0) f.tiers[k] += dt;
   }
@@ -693,15 +693,20 @@ export class Game {
       if (f.hat) { g.fillRect(hx - 1, top, hw + 2, 1); g.fillRect(hx, top - 2, hw, 2); }
       if (f.bun) g.fillRect(hx + 1, top - 1, 2, 1);
       if (f.kid) { g.fillStyle = SIL2; g.fillRect(hx, top - 1, 1, 1); g.fillRect(hx + hw - 1, top - 1, 1, 1); g.fillStyle = SIL; }
-      // waving arm: three hand positions, eased by holding the ends
+      // Waving: an arm raised over the head, swinging side to side like a metronome and
+      // holding at each end. Drawn in the silhouette colour, because a dark arm against the
+      // lit pane is what reads on a small screen.
       if (waving && pop >= 1) {
-        const ph = Math.sin(t * 9 + i * 1.7);
-        const dir = f.wave, ax = dir > 0 ? x + f.w - 1 : x, ay = top + 4;
-        const tip = ph > 0.5 ? 3 : ph > 0 ? 2 : ph > -0.5 ? 1 : 0;
-        const hx = ax + dir * tip - (dir < 0 ? 1 : 0);
-        g.fillRect(ax + dir, ay - 1, 1, 2);
-        g.fillRect(ax + dir * (tip > 1 ? 2 : 1), ay - 3, 1, 2);
-        g.fillStyle = '#ffd9c2'; g.fillRect(hx, ay - 5, 2, 2); g.fillStyle = SIL;
+        const ph = Math.sin(t * 7 + i * 1.7);
+        const reach = f.kid ? 1 : 2;
+        const tip = Math.round(clamp(ph * 1.6, -1, 1) * reach);
+        const sx = f.wave > 0 ? x + f.w - 1 : x, sy = top + 4;   // shoulder
+        const hx0 = hx + 1 + tip, hy0 = top - (f.hat ? 5 : 4) + (tip === 0 ? 0 : 1); // the hand, over the head
+        for (let k = 0; k <= 4; k++) {                           // the arm, shoulder to hand
+          const u = k / 4;
+          g.fillRect(Math.round(sx + (hx0 - sx) * u), Math.round(sy + (hy0 + 2 - sy) * u), 1, 2);
+        }
+        g.fillRect(hx0 - 1, hy0, 3, 2); g.fillRect(hx0, hy0 - 1, 1, 1); // a mitten
       }
     });
   }
@@ -1274,7 +1279,7 @@ export class Game {
         for (const hs of g.level.houses) { hs.delivered = true; hs.t = 3; hs.order = hs.id; g.slots[hs.id].on = true; }
         for (const p of g.level.presents) p.state = 'done';
         g.level.delivered = 5; g.warmTarget = 1; g.warmth = 0.8;
-        g.fox.x = 1811; g.fox.y = groundAt(1811); g.fox.vx = 0; g.fox.carry = -1; g.fox.control = false; g.cam.x = 1650;
+        g.fox.x = 3181; g.fox.y = groundAt(3181); g.fox.vx = 0; g.fox.carry = -1; g.fox.control = false; g.cam.x = 3020;
         g.state = 'finale'; g.hudIn = 1;
         g.fin = { phase: 'deliver', t: 2.2, tiers: [-1, -1, -1, -1, -1, -1], starT: -1, wave: -1, fw: 0, rockets: [], flashes: [] };
         g.sound.setLevel(4);
@@ -1301,7 +1306,7 @@ export class Game {
         const fr = game.frames.slice(-300).filter((v) => v > 0), cp = game.cpu.slice(-300);
         const avg = (a) => a.reduce((p, q) => p + q, 0) / Math.max(1, a.length);
         const sorted = fr.slice().sort((a, b) => a - b);
-        return { fps: +(1000 / avg(fr)).toFixed(1), p95: +(sorted[Math.floor(sorted.length * 0.95)] || 0).toFixed(2), worst: +(sorted[sorted.length - 1] || 0).toFixed(2), cpuAvg: +avg(cp).toFixed(3), cpuMax: +Math.max(...cp).toFixed(3), n: fr.length };
+        return { fps: +(1000 / avg(fr)).toFixed(1), p95: +(sorted[Math.floor(sorted.length * 0.95)] || 0).toFixed(2), worst: +(sorted[sorted.length - 1] || 0).toFixed(2), cpuAvg: +avg(cp).toFixed(3), cpuMax: +Math.max(...cp).toFixed(3), n: fr.length, late: fr.filter((v) => v > 1000 / 60 + 1.5).length, cpuLate: cp.filter((v) => v > 1000 / 60).length };
       },
       audio() { const m = game.sound.meter(); return m ? { ...m, level: game.sound.level, beat: +game.sound.beat.toFixed(2) } : null; },
       level: game.level,

@@ -321,7 +321,7 @@ export function buildBackground() {
   const village = paintVillage(Math.ceil(VW + span * 0.26) + 4);
   // foreground is kept clear over the title view and the finale so nothing hides the fox there
   const fgF = 1.55;
-  const fg = paintForeground(Math.ceil(VW + span * fgF) + 4, [[0, 420], [1960 * fgF, 1960 * fgF + 900]]);
+  const fg = paintForeground(Math.ceil(VW + span * fgF) + 4, [[0, 420], [(W - 492) * fgF, (W - 492) * fgF + 900]]);
   return {
     sky: sky.toCanvas(), skyWarm: skyWarm.toCanvas(), moon, stars,
     clouds: paintClouds(),

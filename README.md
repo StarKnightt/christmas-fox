@@ -6,7 +6,7 @@ big tree in the square lights up.
 
 ![The tree lighting up](media/stills/5-the-tree-lighting-up.png)
 
-It takes about two minutes to play. Every pixel is drawn by code on a canvas and every sound is
+A first play takes a little under two minutes; a clean run takes one. Every pixel is drawn by code on a canvas and every sound is
 synthesised in the browser: there are no image files, no audio files, no game engine and no
 rendering library in it.
 
@@ -21,8 +21,8 @@ rendering library in it.
 | `M` | mute |
 
 Find a present, carry it on your back to any door that is still dark, and drop it there. One
-present at a time. Some presents sit up on crates, a stall roof, a chimney and a well, so there
-is a little climbing. There are no enemies, no timer and no way to lose.
+present at a time. Some presents sit up in a pine, on a birdhouse past the stall roof, on a
+chimney and on a well, so there is a little climbing. There are no enemies, no timer and no way to lose.
 
 ## Run it
 
@@ -73,8 +73,9 @@ It was built in rounds. After each pass a bot played the whole level and screens
 at fixed moments (`checks/round-N/`). A separate critic then compared those frames side by side
 with reference stills from well-loved pixel-art games, drove the game itself to judge the
 controls, and listed what was wrong. Everything it marked as major was fixed before the next
-round. It took four rounds: the critic found five major problems in the first, one in the
-second, one in the third and none in the fourth. Its reports are kept next to the screenshots
+round. The critic found five major problems in the first round, one in the second, one in the
+third and none in the fourth. After that the street was made longer, because a timed run
+showed the game was only half the length the brief asks for, and a fifth round checked that. Its reports are kept next to the screenshots
 (`checks/round-N/critic.md`). `PROGRESS.md` is the log of those rounds, `LESSONS.md` is what
 was learned, and `PROMPT.md` is the brief the whole thing was built from.
 
@@ -84,13 +85,16 @@ was learned, and `PROMPT.md` is the brief the whole thing was built from.
 node tools/check.mjs            # bot plays the whole game, measures frame time, listens for sound
 node tools/check.mjs --built    # the same against the built dist/index.html
 node tools/check.mjs --stills   # writes the six clean 1920x1080 stills in media/stills/
+node tools/pace.mjs             # times a clean run and a run paced like a first-time player
+node tools/devscript.mjs        # starts the "dev" script and checks the game comes up
 node tools/feel.mjs             # prints the measured handling numbers
 node tools/warmth.mjs           # prints how much warmer the frame gets with each delivery
 ```
 
 The check fails if the bot cannot deliver all five presents and reach the end card, if the fox
 ever ends up under the ground or outside the street, if anything is logged to the console as an
-error, if the game is silent or clipping, if the frame rate drops below 60, if `H` does not hide
+error, if the game is silent or clipping, if the frame rate drops below 60 (measured at
+1920x1080 at the screen's own rate, and again on a 60 Hz frame clock), if `H` does not hide
 and restore the HUD, or if the "star it on GitHub" line shows during play or more than once.
 
 ## Stills

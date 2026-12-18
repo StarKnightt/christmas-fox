@@ -194,6 +194,31 @@ Units are internal pixels and seconds. The fox is about 12 px wide; a house is 8
   tops, nothing can trap the player. The level is always completable by construction, and the
   bot proves it every round.
 
+### How long the level is
+
+| Measure | Value |
+| --- | --- |
+| Street | 3822 px, about 12 screens, five houses 320 to 860 px apart |
+| Clean run, start to end card | 59 s (41 s of play, then the finale) |
+| First-time pace, start to end card | 89 s |
+| One sitting at that pace, title to a settled end card | 98 s |
+
+- **Size the level with a stopwatch, not by eye.** The first street was 2452 px. It felt
+  full, and a clean run was over in 41 s: half the target. Nothing in a screenshot shows this.
+- **Walking is cheap time and climbing is not.** At 96 px/s, 100 px of street is one second.
+  An extra hop in a climb adds under a second. To add half a minute the street itself has to
+  grow, so plan the length before dressing it.
+- **Write the first-time pace down before measuring it.** `tools/pace.mjs` runs the level
+  twice: flat out, and with fixed pauses (3 s reading the title, 2.5 s trying the controls,
+  0.7 s looking at each climb, 0.3 s lining up each jump, one fall per climb, 3 s watching
+  each delivery, 6 s on the end card). Fixing the pauses first stops them being tuned to
+  flatter the result. It is a model: only people playing can say how long people take.
+- **Lengthen by inserting stretches, not by rescaling.** Cut the street at a few x positions
+  and move everything beyond each cut by a fixed amount, with a script that rewrites the
+  level data, the hand-typed positions in the game code and the bot's route in one pass.
+  Then fill the gaps with the props already drawn. Keep a pole every 250 px or the strings
+  of lights break.
+
 ## 7. Sound without files
 
 - Master → compressor → destination. Music and effects on their own buses, both with a send to
@@ -227,7 +252,7 @@ The ending is sequenced, not just triggered.
 6. Rockets climb and open on every beat and every off-beat, so two to four are in the air at
    once, each a ring of sparks with tails and a coloured flash; the snow glints gold; the fox
    wags.
-7. The end card rises after eight more beats.
+7. The end card rises after twelve more beats (three bars, 7.5 s).
 
 - Silence before the moment, then one new thing per beat. Each step is small; the order is
   what makes it land.
@@ -289,6 +314,9 @@ The ending is sequenced, not just triggered.
 | A screenshot taken mid-fade made finished text look faint | Take fixed-moment shots after the transition has settled |
 | Foreground boughs ended in a straight vertical cut and read as a clipped box | Root them above the frame; tapered fronds; shallower than the moon |
 | Wide dithered ramps read as a screen door at 4x | Flat colour with a narrow dithered edge |
+| The level was built by eye and "about two minutes" was never timed. A clean run took 41 s and a first-time-paced run 71 s | Time the level with a bot early: a clean run, and a run with a written-down first-time pace. Then size the street to the target |
+| "Runs at 60 fps" was reported from frame cost, and the reading of 200 fps was put down to an uncapped browser. The screen was a 200 Hz one | Ask the page what rate it is being drawn at, print it, count frames later than 16.7 ms, and run a second pass on a 60 Hz frame clock |
+| The brief says "runs from npm run dev" and the check started Vite through its API, so the script itself was never run | Start the package script as a child process, open the address it prints, play a second, and stop the whole process tree on every way out |
 | A prop drawn round its centre had its platform written from its left edge, so the fox stood 14 px beside the roof. The bot knew the numbers and never noticed | Check every platform against its art in a capture; a player who has to look finds what a bot cannot |
 | The moon halo was drawn in fixed colours and went darker than the warmed sky | Pick halo colours lighter than the sky they sit on, per sky |
 | The star bloom was one dithered sprite scaled up over time and showed a seam | Seven pre-drawn sizes |

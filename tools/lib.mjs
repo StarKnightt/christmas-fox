@@ -122,3 +122,57 @@ export async function runScript(page, script, onShot) {
   }
   return info;
 }
+
+/**
+ * The bot: lives in the page and plays through the same inputs a player has (left, right,
+ * jump, drop), one 1/60 s frame at a time. On every frame it checks that the fox is a real
+ * number, not under the snow and not outside the street.
+ */
+export const installBot = (page) => page.evaluate(() => {
+  const G = window.__game;
+  G.setManual(true);
+  const bot = {
+    frames: 0, bad: [], log: [],
+    step(keys = {}) {
+      const i = G.advance(1, keys);
+      this.frames++;
+      if (!Number.isFinite(i.x) || !Number.isFinite(i.y)) this.bad.push(`NaN at frame ${this.frames}`);
+      if (i.y > i.ground + 0.6) this.bad.push(`under ground at x=${i.x} y=${i.y} ground=${i.ground}`);
+      if (i.x < G.level.minX - 0.5 || i.x > G.level.maxX + 0.5) this.bad.push(`outside street at x=${i.x}`);
+      return i;
+    },
+    hold(keys, n) { let i; for (let k = 0; k < n; k++) i = this.step(keys); return i; },
+    /** Run along to x (works in the air too), then let go. */
+    to(x, tol = 2) {
+      let i = G.info(), n = 0;
+      while (Math.abs(i.x - x) > tol && n++ < 900) i = this.step(i.x < x ? { right: 1 } : { left: 1 });
+      if (n >= 900) this.bad.push(`could not reach x=${x} (stuck at ${i.x})`);
+      n = 0;
+      while ((Math.abs(i.vx) > 1 || !i.onGround) && n++ < 120) i = this.step({});
+      return i;
+    },
+    /** Jump and steer in the air to come down at x. Optionally stop after `pause` frames. */
+    hop(x, pause = 0) {
+      let i = G.info(), n = 0;
+      const y0 = i.y;
+      const steer = () => { const dx = x - G.info().x; return dx > 1.5 ? { right: 1 } : dx < -1.5 ? { left: 1 } : {}; };
+      i = this.step({ ...steer(), jump: 1 });
+      while (n++ < 150) {
+        if (pause && n === pause) return i;
+        i = this.step({ ...steer(), jump: i.vy < 0 ? 1 : 0 });
+        if (i.onGround && n > 3) break;
+      }
+      this.log.push(`hop to ${x}: landed x=${i.x} y=${i.y} (from y=${y0}) on ${i.plat || 'ground'}`);
+      return i;
+    },
+    /** Finish a hop that was paused for a screenshot. */
+    land(x) {
+      let i = G.info(), n = 0;
+      while (!i.onGround && n++ < 150) { const dx = x - i.x; i = this.step({ ...(dx > 1.5 ? { right: 1 } : dx < -1.5 ? { left: 1 } : {}), jump: i.vy < 0 ? 1 : 0 }); }
+      return i;
+    },
+    drop() { this.step({ drop: 1 }); return this.hold({}, 2); },
+    waitFor(fn, max = 3600) { let i = G.info(), n = 0; while (!fn(i) && n++ < max) i = this.step({}); return i; },
+  };
+  window.__bot = bot;
+});

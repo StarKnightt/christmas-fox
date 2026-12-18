@@ -1,14 +1,15 @@
 // The one street. Pure data plus the two collision queries (heightmap ground and
 // one-way platform tops). No pits, no walls: the level can always be finished.
 export const VW = 320, VH = 180;
-export const W = 2452;      // world width in pixels
+export const W = 3822;      // world width in pixels
 export const GY = 152;      // base snow line
 
 // Snowdrifts: [centre x, half width, height]
 const BUMPS = [
-  [312, 22, 5], [404, 16, 4], [512, 20, 5], [868, 22, 7],
-  [1432, 26, 7], [1486, 62, 21], [1560, 30, 9], [1716, 30, 6],
-  [1930, 36, 5], [2452, 30, 7],
+  [312, 22, 5], [452, 46, 14], [600, 30, 6], [714, 16, 4], [852, 20, 5],
+  [1264, 52, 17], [1400, 26, 5], [1548, 22, 7], [1790, 34, 8], [1962, 40, 12],
+  [2540, 44, 12], [2802, 26, 7], [2856, 62, 21], [2930, 30, 9], [3086, 30, 6],
+  [3300, 36, 5], [3822, 30, 7],
 ];
 
 const groundCache = new Int16Array(W + 1);
@@ -36,22 +37,22 @@ export const HOUSES = [
     chimney: { x: 60, w: 9, h: 12 }, lantern: 45, family: 0,
   },
   {
-    id: 1, x: 566, w: 92, wallH: 34, roofH: 24, inset: 10, wall: 'timber', tone: 'cream', roof: 'red',
+    id: 1, x: 906, w: 92, wallH: 34, roofH: 24, inset: 10, wall: 'timber', tone: 'cream', roof: 'red',
     door: { x: 14, c: 'teal' }, awning: true, wins: [{ x: 40, y: 10, w: 17, h: 14, main: true }, { x: 67, y: 11, w: 11, h: 12, box: true }],
     chimney: { x: 18, w: 9, h: 13 }, lantern: 30, family: 1,
   },
   {
-    id: 2, x: 926, w: 98, wallH: 33, roofH: 25, inset: 10, wall: 'brick', tone: 'brick', roof: 'plum',
+    id: 2, x: 1606, w: 98, wallH: 33, roofH: 25, inset: 10, wall: 'brick', tone: 'brick', roof: 'plum',
     door: { x: 42, c: 'sage' }, awning: true, wins: [{ x: 9, y: 9, w: 17, h: 14, main: true, shutters: true }, { x: 79, y: 10, w: 13, h: 13, cat: true, box: true }],
     chimney: { x: 70, w: 10, h: 13 }, lantern: 37, family: 2, dormer: 22,
   },
   {
-    id: 3, x: 1246, w: 94, wallH: 32, roofH: 24, inset: 9, wall: 'plank', tone: 'sage', roof: 'brown',
+    id: 3, x: 2276, w: 94, wallH: 32, roofH: 24, inset: 9, wall: 'plank', tone: 'sage', roof: 'brown',
     door: { x: 58, c: 'navy' }, wins: [{ x: 12, y: 9, w: 17, h: 14, main: true, box: true }, { x: 36, y: 10, w: 11, h: 12 }],
     chimney: { x: 62, w: 9, h: 13 }, lantern: 53, family: 3,
   },
   {
-    id: 4, x: 1770, w: 98, wallH: 34, roofH: 25, inset: 10, wall: 'timber', tone: 'pink', roof: 'teal',
+    id: 4, x: 3140, w: 98, wallH: 34, roofH: 25, inset: 10, wall: 'timber', tone: 'pink', roof: 'teal',
     door: { x: 34, c: 'plum' }, awning: true, wins: [{ x: 58, y: 10, w: 17, h: 14, main: true, shutters: true }, { x: 10, y: 11, w: 11, h: 12, box: true }],
     chimney: { x: 16, w: 9, h: 14 }, lantern: 52, family: 4, dormer: 62,
   },
@@ -69,6 +70,7 @@ for (const h of HOUSES) {
  * layer 'back' is painted behind the snow line, 'front' sits on it.
  */
 export const PROPS = [
+  // the start of the lane, and house 1
   { t: 'fence', x: 0, w: 18 },
   { t: 'sign', x: 34 },
   { t: 'bush', x: 60, s: 1 },
@@ -78,67 +80,110 @@ export const PROPS = [
   { t: 'pine', x: 190, h: 38 },
   { t: 'mailbox', x: 300 },
   { t: 'fence', x: 336, w: 50, plat: [0, 12, 50] },
-  { t: 'snowman', x: 404 },
-  { t: 'fence', x: 422, w: 26, plat: [0, 12, 26] },
-  { t: 'woodpile', x: 450, plat: [0, 10, 22] },
-  { t: 'crates', x: 474, n: 2, plat: [0, 25, 14] },
-  { t: 'pole', x: 502 },
-  { t: 'lamp', x: 536, lit: true },
-  { t: 'bush', x: 548, s: 0 },
-  { t: 'barrel', x: 672, plat: [0, 13, 12] },
-  { t: 'crates', x: 690, n: 1, plat: [0, 13, 14] },
-  { t: 'stall', x: 712, plat: [-2, 34, 58] },
-  { t: 'pole', x: 782 },
-  { t: 'fence', x: 796, w: 50, plat: [0, 12, 50] },
-  { t: 'pine', x: 884, h: 44 },
-  { t: 'lamp', x: 906, lit: true },
-  { t: 'woodpile', x: 1030, plat: [0, 10, 22] },
-  { t: 'birdhouse', x: 1062, plat: [-7, 49, 16] },
-  { t: 'bigpine', x: 1112, plat: [-17, 44, 34], plat2: [-11, 62, 22] },
-  { t: 'sled', x: 1140, plat: [1, 7, 20] },
-  { t: 'shed', x: 1176, plat: [-2, 36, 50] },
-  { t: 'lamp', x: 1232, lit: true },
-  { t: 'bush', x: 1348, s: 1 },
-  { t: 'fence', x: 1362, w: 42, plat: [0, 12, 42] },
-  { t: 'pole', x: 1420 },
-  { t: 'snowman', x: 1450, big: true },
-  { t: 'sled', x: 1476, plat: [1, 7, 20] },
-  { t: 'pine', x: 1548, h: 40 },
-  { t: 'pole', x: 1574 },
-  { t: 'barrel', x: 1594, plat: [0, 13, 12] },
-  { t: 'crates', x: 1610, n: 2, plat: [0, 25, 14] },
-  { t: 'well', x: 1648, plat: [-17, 46, 34] }, // the well is drawn round its centre
-  { t: 'lamp', x: 1694, lit: true },
-  { t: 'pole', x: 1736 },
-  { t: 'mailbox', x: 1752 },
-  { t: 'bush', x: 1876, s: 0 },
-  { t: 'lamp', x: 1898, lit: true },
-  { t: 'pole', x: 1924 },
-  { t: 'bench', x: 1966, plat: [0, 9, 24] },
-  { t: 'pine', x: 2012, h: 34 },
-  { t: 'pole', x: 2052 },
-  { t: 'snowman', x: 2076, big: true },
-  { t: 'lamp', x: 2104, lit: true },
-  { t: 'bench', x: 2116, plat: [0, 9, 24] },
-  { t: 'pole', x: 2150 },
-  { t: 'pole', x: 2338 },
-  { t: 'lamp', x: 2360, lit: true },
-  { t: 'pine', x: 2392, h: 42 },
-  { t: 'fence', x: 2378, w: 74, plat: [0, 12, 74] },
-  { t: 'pine', x: 2424, h: 50 },
+  // the long drift between houses 1 and 2
+  { t: 'lamp', x: 404, lit: true },
+  { t: 'pine', x: 428, h: 44 },
+  { t: 'pole', x: 484 },
+  { t: 'bench', x: 516, plat: [0, 9, 24] },
+  { t: 'pine', x: 560, h: 36 },
+  { t: 'bush', x: 584, s: 1 },
+  { t: 'sled', x: 636, plat: [1, 7, 20] },
+  { t: 'pole', x: 672 },
+  { t: 'snowman', x: 714 },
+  { t: 'fence', x: 732, w: 26, plat: [0, 12, 26] },
+  // present 2 is up in the big pine: crates, then two boughs
+  { t: 'woodpile', x: 762, plat: [0, 10, 22] },
+  { t: 'crates', x: 786, n: 2, plat: [0, 25, 14] },
+  { t: 'bigpine', x: 828, plat: [-17, 44, 34], plat2: [-11, 62, 22] },
+  { t: 'lamp', x: 876, lit: true },
+  { t: 'bush', x: 890, s: 0 },
+  // house 2 and the cocoa stall; present 3 is on the birdhouse past its roof
+  { t: 'barrel', x: 1012, plat: [0, 13, 12] },
+  { t: 'crates', x: 1030, n: 1, plat: [0, 13, 14] },
+  { t: 'stall', x: 1052, plat: [-2, 34, 58] },
+  { t: 'pole', x: 1120 },
+  { t: 'birdhouse', x: 1138, plat: [-7, 49, 16] },
+  { t: 'fence', x: 1156, w: 50, plat: [0, 12, 50] },
+  // the hill between houses 2 and 3, with a snowman on top
+  { t: 'pine', x: 1226, h: 40 },
+  { t: 'snowman', x: 1264, big: true },
+  { t: 'lamp', x: 1322, lit: true },
+  { t: 'pole', x: 1352 },
+  { t: 'bench', x: 1392, plat: [0, 9, 24] },
+  { t: 'sled', x: 1436, plat: [1, 7, 20] },
+  { t: 'pole', x: 1486 },
+  { t: 'pine', x: 1512, h: 46 },
+  { t: 'pine', x: 1564, h: 44 },
+  { t: 'lamp', x: 1586, lit: true },
+  // house 3, then a quiet stretch of garden fence and drifts
+  { t: 'bush', x: 1716, s: 1 },
+  { t: 'fence', x: 1732, w: 42, plat: [0, 12, 42] },
+  { t: 'pine', x: 1800, h: 42 },
+  { t: 'pole', x: 1826 },
+  { t: 'lamp', x: 1858, lit: true },
+  { t: 'bench', x: 1900, plat: [0, 9, 24] },
+  { t: 'pine', x: 1946, h: 38 },
+  { t: 'sled', x: 1976, plat: [1, 7, 20] },
+  { t: 'pole', x: 2014 },
+  // the climb to the chimney of house 4
+  { t: 'woodpile', x: 2060, plat: [0, 10, 22] },
+  { t: 'birdhouse', x: 2092, plat: [-7, 49, 16] },
+  { t: 'bigpine', x: 2142, plat: [-17, 44, 34], plat2: [-11, 62, 22] },
+  { t: 'sled', x: 2170, plat: [1, 7, 20] },
+  { t: 'shed', x: 2206, plat: [-2, 36, 50] },
+  { t: 'lamp', x: 2262, lit: true },
+  { t: 'bush', x: 2378, s: 1 },
+  { t: 'fence', x: 2392, w: 42, plat: [0, 12, 42] },
+  // the stretch between houses 4 and 5: a drift, and a pine to climb for the view
+  { t: 'lamp', x: 2454, lit: true },
+  { t: 'pine', x: 2480, h: 42 },
+  { t: 'pole', x: 2526 },
+  { t: 'bench', x: 2596, plat: [0, 9, 24] },
+  { t: 'bigpine', x: 2642, plat: [-17, 44, 34], plat2: [-11, 62, 22] },
+  { t: 'woodpile', x: 2666, plat: [0, 10, 22] },
+  { t: 'pole', x: 2700 },
+  { t: 'fence', x: 2734, w: 34, plat: [0, 12, 34] },
+  { t: 'pole', x: 2790 },
+  { t: 'snowman', x: 2820, big: true },
+  { t: 'sled', x: 2846, plat: [1, 7, 20] },
+  { t: 'pine', x: 2918, h: 40 },
+  { t: 'pole', x: 2944 },
+  // present 5 is on the well roof
+  { t: 'barrel', x: 2964, plat: [0, 13, 12] },
+  { t: 'crates', x: 2980, n: 2, plat: [0, 25, 14] },
+  { t: 'well', x: 3018, plat: [-17, 46, 34] }, // the well is drawn round its centre
+  { t: 'lamp', x: 3064, lit: true },
+  { t: 'pole', x: 3106 },
+  { t: 'mailbox', x: 3122 },
+  // house 5, and the village square
+  { t: 'bush', x: 3246, s: 0 },
+  { t: 'lamp', x: 3268, lit: true },
+  { t: 'pole', x: 3294 },
+  { t: 'bench', x: 3336, plat: [0, 9, 24] },
+  { t: 'pine', x: 3382, h: 34 },
+  { t: 'pole', x: 3422 },
+  { t: 'snowman', x: 3446, big: true },
+  { t: 'lamp', x: 3474, lit: true },
+  { t: 'bench', x: 3486, plat: [0, 9, 24] },
+  { t: 'pole', x: 3520 },
+  { t: 'pole', x: 3708 },
+  { t: 'lamp', x: 3730, lit: true },
+  { t: 'pine', x: 3762, h: 42 },
+  { t: 'fence', x: 3748, w: 74, plat: [0, 12, 74] },
+  { t: 'pine', x: 3794, h: 50 },
 ];
 
-export const TREE = { x: 2244, h: 112, w: 66 };
+export const TREE = { x: 3614, h: 112, w: 66 };
 export const SIT_X = TREE.x - 64;
 export const START_X = 100;
 
 /** Presents: where they wait to be found. y is the surface they rest on (height above ground). */
 export const PRESENTS = [
   { id: 0, x: 161, up: 7 },      // on the first sled: walk into it
-  { id: 1, x: 481, up: 25 },     // on the crate stack: one jump
-  { id: 2, x: 742, up: 34 },     // on the cocoa stall roof: a little staircase
-  { id: 3, x: 1312, up: 69, onChimney: 3 }, // across the rooftops, on a chimney
-  { id: 4, x: 1651, up: 46 },    // on the well roof
+  { id: 1, x: 828, up: 62 },     // up in the big pine: the crates, then two boughs
+  { id: 2, x: 1139, up: 49 },    // on the birdhouse: barrel, crate, the cocoa stall roof, one more hop
+  { id: 3, x: 2342, up: 69, onChimney: 3 }, // across the rooftops, on a chimney
+  { id: 4, x: 3021, up: 46 },    // on the well roof
 ];
 
 export function buildPlatforms() {

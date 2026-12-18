@@ -12,7 +12,7 @@
 // Any console error, page error or failed assertion makes the run fail.
 import fs from 'node:fs';
 import path from 'node:path';
-import { harness, ROOT } from './lib.mjs';
+import { harness, ROOT, installBot as installBotIn } from './lib.mjs';
 
 const flags = process.argv.slice(2);
 const flag = (name, def) => { const f = flags.find((a) => a.startsWith(`--${name}=`)); return f ? f.split('=')[1] : def; };
@@ -30,55 +30,8 @@ const fail = async (why) => { console.error('[FAIL]', why); await h.bye(1, why);
 await page.goto(h.url + (stills ? '?clean=1' : ''));
 await page.waitForFunction(() => !!window.__game, null, { timeout: 20000 });
 
-// ---- the bot, living in the page ------------------------------------------------
-const installBot = () => page.evaluate(() => {
-  const G = window.__game;
-  G.setManual(true);
-  const bot = {
-    frames: 0, bad: [], log: [],
-    step(keys = {}) {
-      const i = G.advance(1, keys);
-      this.frames++;
-      if (!Number.isFinite(i.x) || !Number.isFinite(i.y)) this.bad.push(`NaN at frame ${this.frames}`);
-      if (i.y > i.ground + 0.6) this.bad.push(`under ground at x=${i.x} y=${i.y} ground=${i.ground}`);
-      if (i.x < 9 || i.x > 2571) this.bad.push(`outside street at x=${i.x}`);
-      return i;
-    },
-    hold(keys, n) { let i; for (let k = 0; k < n; k++) i = this.step(keys); return i; },
-    /** Run along to x (works in the air too), then let go. */
-    to(x, tol = 2) {
-      let i = G.info(), n = 0;
-      while (Math.abs(i.x - x) > tol && n++ < 900) i = this.step(i.x < x ? { right: 1 } : { left: 1 });
-      if (n >= 900) this.bad.push(`could not reach x=${x} (stuck at ${i.x})`);
-      n = 0;
-      while ((Math.abs(i.vx) > 1 || !i.onGround) && n++ < 120) i = this.step({});
-      return i;
-    },
-    /** Jump and steer in the air to come down at x. Optionally stop after `pause` frames. */
-    hop(x, pause = 0) {
-      let i = G.info(), n = 0;
-      const y0 = i.y;
-      const steer = () => { const dx = x - G.info().x; return dx > 1.5 ? { right: 1 } : dx < -1.5 ? { left: 1 } : {}; };
-      i = this.step({ ...steer(), jump: 1 });
-      while (n++ < 150) {
-        if (pause && n === pause) return i;
-        i = this.step({ ...steer(), jump: i.vy < 0 ? 1 : 0 });
-        if (i.onGround && n > 3) break;
-      }
-      this.log.push(`hop to ${x}: landed x=${i.x} y=${i.y} (from y=${y0}) on ${i.plat || 'ground'}`);
-      return i;
-    },
-    /** Finish a hop that was paused for a screenshot. */
-    land(x) {
-      let i = G.info(), n = 0;
-      while (!i.onGround && n++ < 150) { const dx = x - i.x; i = this.step({ ...(dx > 1.5 ? { right: 1 } : dx < -1.5 ? { left: 1 } : {}), jump: i.vy < 0 ? 1 : 0 }); }
-      return i;
-    },
-    drop() { this.step({ drop: 1 }); return this.hold({}, 2); },
-    waitFor(fn, max = 3600) { let i = G.info(), n = 0; while (!fn(i) && n++ < max) i = this.step({}); return i; },
-  };
-  window.__bot = bot;
-});
+// ---- the bot, living in the page (tools/lib.mjs) ---------------------------------------
+const installBot = () => installBotIn(page);
 await installBot();
 
 const bot = (fn, ...args) => page.evaluate(([f, a]) => window.__bot[f](...a), [fn, args]);
@@ -114,25 +67,30 @@ await expect((await info()).delivered === 1, 'house 1 not delivered');
 await bot('hold', {}, 150);
 await snap('4-a-delivery', '3-a-delivery-glow');
 
-// ---- house 2: the present on the crates --------------------------------------------
-await bot('to', 462);
-await bot('hop', 481, 13);
+// ---- house 2: the present up in the big pine: crates, then two boughs ---------------
+await bot('to', 776);
+await bot('hop', 793, 13);
 await snap('3-mid-jump', null);
-await bot('land', 481);
+await bot('land', 793);
+await expect((await info()).plat === 'crates', 'did not land on the crates');
+await bot('hop', 818);
+await bot('hop', 826);
 await expect((await info()).carry === 1, 'present 2 was not picked up');
-await bot('to', 587);
+await bot('to', 927);
 await bot('drop');
 await waitFor('i.dropT < 0');
 await expect((await info()).delivered === 2, 'house 2 not delivered');
 
-// ---- house 3: up the little staircase to the stall roof ----------------------------
-await bot('to', 664);
-await bot('hop', 678);
-await bot('hop', 697);
-await bot('hop', 724);
-await bot('to', 742);
+// ---- house 3: barrel, crate, the stall roof, and one more hop to the birdhouse -------
+await bot('to', 1004);
+await bot('hop', 1018);
+await bot('hop', 1037);
+await bot('hop', 1064);
+await expect((await info()).plat === 'stall', 'did not land on the stall roof');
+await bot('to', 1100);
+await bot('hop', 1139);
 await expect((await info()).carry === 2, 'present 3 was not picked up');
-await bot('to', 975);
+await bot('to', 1655);
 await bot('drop');
 await waitFor('i.dropT < 0');
 await expect((await info()).delivered === 3, 'house 3 not delivered');
@@ -140,31 +98,31 @@ await bot('hold', {}, 190);
 await snap('5-house-3', null);
 
 // ---- house 4: over the shed and across the rooftops to the chimney ------------------
-await bot('to', 1158);
-await bot('hop', 1186);
+await bot('to', 2188);
+await bot('hop', 2216);
 await expect((await info()).plat === 'shed', 'did not land on the shed roof');
-await bot('to', 1210);
-await bot('hop', 1264, 20);
+await bot('to', 2240);
+await bot('hop', 2294, 20);
 await snap(null, '4-rooftop-jump');
-await bot('land', 1264);
+await bot('land', 2294);
 await expect((await info()).plat === 'roof', 'did not land on the house roof');
-await bot('to', 1298);
-await bot('hop', 1312);
+await bot('to', 2328);
+await bot('hop', 2342);
 await expect((await info()).carry === 3, 'present 4 was not picked up');
-await bot('to', 1350);
-await bot('to', 1311);
+await bot('to', 2380);
+await bot('to', 2341);
 await bot('drop');
 await waitFor('i.dropT < 0');
 await expect((await info()).delivered === 4, 'house 4 not delivered');
 
 // ---- house 5: barrel, crates, well roof ---------------------------------------------
-await bot('to', 1586);
-await bot('hop', 1600);
-await bot('hop', 1617);
-await bot('hop', 1642);
-await bot('to', 1651);
+await bot('to', 2956);
+await bot('hop', 2970);
+await bot('hop', 2987);
+await bot('hop', 3012);
+await bot('to', 3021);
 await expect((await info()).carry === 4, 'present 5 was not picked up');
-await bot('to', 1811);
+await bot('to', 3181);
 const beforeLast = await info();
 await bot('drop');
 await expect((await info()).delivered === 5, 'house 5 not delivered');
@@ -210,7 +168,7 @@ if (!stills) {
   await bot('hold', {}, 40);
   // first present goes to the SECOND house
   await bot('to', 161);
-  await bot('to', 587);
+  await bot('to', 927);
   await bot('drop');
   await waitFor('i.dropT < 0');
   await expect((await info()).delivered === 1, 'a present was refused at a different house');
@@ -225,15 +183,17 @@ if (!stills) {
     for (const hs of g.level.houses) if (hs.id >= 2) { hs.delivered = true; hs.t = 9; hs.order = g.level.delivered++; g.slots[hs.order].on = true; }
     for (const p of g.level.presents) if (p.id >= 2) p.state = 'done';
   });
-  await bot('to', 462);
-  await bot('hop', 481);
+  await bot('to', 776);
+  await bot('hop', 793);
+  await bot('hop', 818);
+  await bot('hop', 826);
   await expect((await info()).carry === 1, 'second present was not picked up');
   await bot('to', 243);
   await bot('drop');
   await expect((await info()).delivered === 5, 'last present not delivered at the first house');
   const far = await waitFor('i.state === "end"', 3000);
   await expect(far.state === 'end', 'a last delivery far from the square never reached the end card');
-  await expect(far.x > 2100, 'the fox did not end up at the tree');
+  await expect(far.x > 3470, 'the fox did not end up at the tree');
   console.log('[bot] any-order run: empty-pawed drop ignored, present accepted at another house, far-away last delivery still ends at the tree');
   const r2 = await page.evaluate(() => window.__bot.bad);
   if (r2.length) await fail('invariants broken in the any-order run: ' + r2.slice(0, 5).join(' | '));
@@ -294,10 +254,68 @@ if (!stills) {
   console.log(`[audio] finale: loudest peak ${finaleStats.heard.peak.toFixed(3)}, loudest rms ${finaleStats.heard.rms.toFixed(3)}`);
   if (finaleStats.heard.peak > 0.98) await fail(`finale audio is clipping (peak ${finaleStats.heard.peak.toFixed(3)})`);
   if (finaleStats.heard.rms < 0.003) await fail('the finale is silent');
-  const f = (s) => `${s.fps} fps (p95 frame ${s.p95} ms, worst ${s.worst} ms, cpu ${s.cpuAvg} ms avg / ${s.cpuMax} ms max, n=${s.n})`;
+  const f = (s) => `${s.fps} fps (p95 frame ${s.p95} ms, worst ${s.worst} ms, ${s.late} of ${s.n} frames later than a 60 Hz frame, cpu ${s.cpuAvg} ms avg / ${s.cpuMax} ms max)`;
   fpsLine = `play: ${f(playStats)}\n        finale: ${f(finaleStats.stats)} with ${finaleStats.info.particles} particles alive`;
+  // The browser draws in step with the screen, so this is the screen's own rate; say what it is.
+  const screenHz = await page.evaluate(() => new Promise((res) => {
+    const ts = []; const tick = (t) => { ts.push(t); if (ts.length < 61) requestAnimationFrame(tick); else res(Math.round(60000 / (ts[60] - ts[0]))); };
+    requestAnimationFrame(tick);
+  }));
+  console.log(`[fps] measured in real time at 1920x1080; this screen refreshes at about ${screenHz} Hz, so that is the ceiling`);
   console.log('[fps] ' + fpsLine);
-  if (playStats.fps < 58 || finaleStats.stats.fps < 58) await fail(`frame rate below 60: ${fpsLine}`);
+  if (playStats.fps < 59 || finaleStats.stats.fps < 59) await fail(`frame rate below 60: ${fpsLine}`);
+  if (playStats.late > 3 || finaleStats.stats.late > 3) await fail(`frames arrived late: ${fpsLine}`);
+
+  // c) The same two moments on a 60 Hz frame clock, which is what a 60 Hz screen gives the
+  //    game: one callback every 1/60 s, two simulation steps in each. The clock is a
+  //    drift-free timer, so single frames wobble by a millisecond; what counts is that the
+  //    average is 60 and that no frame's own work comes near the 16.7 ms it has.
+  const p60 = await h.browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  p60.on('console', (m) => { if (m.type() === 'error') h.errors.push(m.text()); });
+  p60.on('pageerror', (e) => h.errors.push(String(e)));
+  await p60.addInitScript(() => {
+    const t0 = performance.now(), q = [];
+    let n = 0;
+    window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
+    const tick = () => {
+      n++;
+      const now = performance.now();
+      for (const cb of q.splice(0)) cb(now);
+      setTimeout(tick, Math.max(0, t0 + (n + 1) * (1000 / 60) - performance.now()));
+    };
+    setTimeout(tick, 1000 / 60);
+  });
+  await p60.goto(h.url);
+  await p60.waitForFunction(() => !!window.__game, null, { timeout: 20000 });
+  await p60.waitForTimeout(400);
+  await p60.locator('#game').focus();
+  await p60.keyboard.press('Space');
+  await p60.waitForTimeout(600);
+  await p60.keyboard.down('ArrowRight');
+  for (let k = 0; k < 7; k++) { await p60.waitForTimeout(650); await p60.keyboard.down('Space'); await p60.waitForTimeout(160); await p60.keyboard.up('Space'); }
+  await p60.keyboard.up('ArrowRight');
+  const play60 = await p60.evaluate(() => ({ s: window.__game.stats(), i: window.__game.info() }));
+  await p60.reload();
+  await p60.waitForFunction(() => !!window.__game, null, { timeout: 20000 });
+  const fin60 = await p60.evaluate(async () => {
+    const G = window.__game, g = G.game;
+    G.setManual(true);
+    G.advance(30, {}); G.advance(1, { start: 1 }); G.advance(20, {});
+    G.skipToFinale();
+    let n = 0;
+    while ((!g.fin || g.fin.phase !== 'tiers') && n++ < 3000) G.advance(1, {});
+    G.setManual(false);
+    await new Promise((r) => setTimeout(r, 9000));
+    return { s: G.stats(), i: G.info() };
+  });
+  await p60.close();
+  const f60 = (s) => `${s.fps} fps, cpu ${s.cpuAvg} ms avg / ${s.cpuMax} ms max per frame, ${s.cpuLate} of ${s.n} frames over the 16.7 ms budget`;
+  console.log(`[fps] on a 60 Hz frame clock: play ${f60(play60.s)}\n        finale ${f60(fin60.s)} with ${fin60.i.particles} particles alive`);
+  if (!(play60.i.state === 'play' && play60.i.x > 300)) await fail('the 60 Hz run did not play');
+  if (!(fin60.i.starT > 0)) await fail('the 60 Hz finale did not run');
+  if (play60.s.fps < 59 || fin60.s.fps < 59) await fail(`below 60 fps on a 60 Hz clock: play ${play60.s.fps}, finale ${fin60.s.fps}`);
+  if (play60.s.cpuLate || fin60.s.cpuLate) await fail('a frame took longer than 16.7 ms to compute');
+  fpsLine += `\n        60 Hz clock: play ${play60.s.fps} fps, finale ${fin60.s.fps} fps`;
 }
 
 // ---- house rules: recording mode, the one-time star nudge, the optional host SDK ---------
