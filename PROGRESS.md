@@ -320,10 +320,79 @@ Its judgment of the length is the same as round 5's: a real first play is about 
 one minute. The top thing it would improve is the running between houses (four runs of 5.4
 to 6.7 s with nothing asked of the player).
 
-Nothing in the game was changed after this round, so the build the critic saw is the build
-that is committed. Its remaining minor points are listed in `DONE.md`.
+The build the critic saw in this round is commit `a9f4be1`. Bells were added to the game
+after it: see "After round 6" below. Its remaining minor points are listed in `DONE.md`.
 
 The six stills in `media/stills/` were regenerated from this build and each one viewed.
 
 Final checks on the built file: `check.mjs --built` PASS, `pace.mjs --built` PASS,
 `devscript.mjs` PASS. Numbers are in `DONE.md`.
+
+## After round 6 (no critic: the brief allows six rounds)
+
+Two End state items were still not shown to be true, so two things were done after the last
+review. No critic has seen either. They were checked by the tools and by looking at captures.
+
+**1. `npm run dev` itself.** The brief names that command. Until now the dev script had been
+started through pnpm and as the bare `vite` command, never through npm. `tools/devscript.mjs`
+now runs `npm run dev`, `pnpm run dev` and bare `vite` in turn. For each it opens the address
+the script prints in the GPU-asserted browser, checks the title screen is up, presses start,
+runs the fox and fails on any console error. The npm pass also fails if the project folder's
+listing changes. All three pass. (This is the one place npm is used. It installs nothing.)
+
+**2. "About 2 minutes to play".** A first-time sitting measured 1:38, and both of the last two
+critics put a real first play at 1:30 to 2:15 and said the same thing about the fix: no more
+street, more to do on the walks. So the walks got something to do.
+
+- **Bells.** 21 of them: 19 hang from the strings of lights between the first house and the
+  last, and one sits at the tip of each of the two tall pines that hold no present. A bell is
+  pale pewter until the fox jumps up under it. Then it rings, turns gold, swings and stays
+  gold. Bells rung within three seconds of each other climb a scale (G A B D E G A B). A
+  small count ("3/21") shows beside the present slots for three seconds after a ring and then
+  goes. The end card adds "n OF 21 BELLS RUNG" under the presents line if any were rung.
+- They are optional and change nothing else: no physics change, no new street, the title
+  screen and the square are as the critic saw them (no bell before the first house or after
+  the last).
+- Placement is by rule (`src/bells.js`): the low point of each span of wire, two on a span
+  of 150 px or more, lip 20 to 46 px above the snow, never over a present, a lamp head, a big
+  pine or a roof the fox can stand on, at least 40 px apart.
+- The pine-top bells answer round 5's note that a pine could be climbed and nothing was
+  there.
+
+**How the timing was done.** Before the first timed run with bells, two things were written
+into `tools/pace.mjs`: the pass window was tightened from 90 to 150 s to 105 to 135 s (120 s
+give or take 15), and the first-time model was given a rule for bells (ring every one: run
+under it, line up for 0.3 s, jump; the two pine-top bells are climbs with a look and one fall,
+like the present climbs). The pause lengths were not touched. The first run under that rule
+gave the figures below; nothing was adjusted afterwards.
+
+| Run | Last present | End card | Whole sitting |
+| --- | --- | --- | --- |
+| Clean, no stops (rings 2 bells in passing) | 0:41 | 0:59 | |
+| Clean, every bell | 0:59 | 1:16 | |
+| First-time pace, no bells | 1:12 | 1:29 | 1:38 |
+| First-time pace, every bell | 1:42 | 1:59 | 2:08 |
+
+A real first play should land between the last two rows, depending on how many bells the
+player goes for. These are a model's times, not a person's.
+
+Screenshots at the fixed moments: `checks/round-after-6/` (named so that it is not mistaken
+for a seventh critic round). Captures looked at for the bells: eight stretches of the street
+at 3x, the first bell before and after a ring, a ring in mid-jump with the count up, the
+climb to a pine-top bell, and the end card with the bells line.
+
+Checks on this build, on source and on the built file:
+
+- `pnpm build`: one file, `dist/index.html`, 138 kB (50 kB gzipped).
+- `check.mjs` PASS: all five delivered, end card reached, restart clean (bells reset), any
+  order works. Finale: fox sits 4.6 s after the last drop, star lit 10.0 s after. 21 bells;
+  walking under one does nothing, a jump rings it once, the count comes up and goes away.
+  No console errors.
+- Frame rate at 1920x1080 on the RTX 4060 (the screen is 200 Hz): 200 fps in play and in the
+  finale, worst frame 5.1 ms, 0 of 300 frames later than a 60 Hz frame. On a 60 Hz frame
+  clock: 60 fps, 0 of 300 frames over the 16.7 ms budget, at most 1.9 ms of work in a frame.
+- Sound: peak 0.34 to 0.39 in play and 0.59 to 0.77 in the finale over three runs (the
+  fireworks are random); nothing clips.
+- `pace.mjs` PASS (table above), `feel.mjs` unchanged (jump 41 px, coyote 6 frames, buffer 7),
+  `warmth.mjs` unchanged, `devscript.mjs` PASS three ways.
+- The six stills were regenerated and each one viewed. Two of them now show bells on the wire.

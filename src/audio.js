@@ -397,6 +397,14 @@ export class Sound {
       }
     });
   }
+  /** A bell on the string of lights. Each one in a run rings a step higher. */
+  ring(n) {
+    const s = ['G5', 'A5', 'B5', 'D6', 'E6', 'G6', 'A6', 'B6'];
+    this._go((t) => {
+      this.bell(hz(s[Math.min(n, s.length - 1)]), t, 0.15, this.sfx, 1.3);
+      this.sleigh(t + 0.01, 0.05, this.sfx);
+    });
+  }
   boop() {
     this._go((t) => {
       const g = this.ctx.createGain(); g.connect(this.sfx);

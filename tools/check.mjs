@@ -157,6 +157,7 @@ await bot('hold', { start: 1 }, 1);
 await bot('hold', {}, 120);
 const again = await info();
 await expect(again.state === 'play' && again.delivered === 0 && again.carry === -1 && Math.abs(again.x - 100) < 3 && again.fin === null, 'play again did not start a clean new run');
+await expect(again.bells === 0 && (await page.evaluate(() => window.__game.game.bells.every((b) => !b.rung && !b.gold))), 'play again did not reset the bells');
 
 // ---- any order works, and a far-away last delivery still gets to the tree ----------------
 if (!stills) {
@@ -197,6 +198,36 @@ if (!stills) {
   console.log('[bot] any-order run: empty-pawed drop ignored, present accepted at another house, far-away last delivery still ends at the tree');
   const r2 = await page.evaluate(() => window.__bot.bad);
   if (r2.length) await fail('invariants broken in the any-order run: ' + r2.slice(0, 5).join(' | '));
+
+  // ---- bells: a jump from underneath rings one, walking under it does not ---------------
+  await page.reload();
+  await page.waitForFunction(() => !!window.__game, null, { timeout: 20000 });
+  await installBot();
+  await bot('hold', {}, 30);
+  await bot('hold', { start: 1 }, 1);
+  await bot('hold', {}, 40);
+  const bells = await page.evaluate(() => {
+    const G = window.__game;
+    return G.game.bells.map((b) => ({ x: b.x, top: !!b.top, lip: G.level.groundAt(b.x) - (b.y + 7) }));
+  });
+  await expect(bells.length >= 12, `only ${bells.length} bells on the street`);
+  // every bell on a string hangs above the fox's head (15 px) and inside a full jump (41 px more)
+  const outOfReach = bells.filter((b) => !b.top && (b.lip < 18 || b.lip > 50));
+  await expect(outOfReach.length === 0, 'bells out of reach or low enough to walk into: ' + JSON.stringify(outOfReach));
+  const b1 = bells.find((b) => !b.top && b.lip >= 30);
+  await bot('to', b1.x + 24);
+  await expect((await info()).bells === 0, 'a bell rang without a jump');
+  await bot('to', b1.x);
+  await bot('hop', b1.x);
+  await expect((await info()).bells === 1, `a jump under the bell at x=${b1.x} did not ring it`);
+  await expect(await page.evaluate(() => window.__game.game.bellShow > 0), 'the bell count did not come up');
+  await bot('hop', b1.x);
+  await expect((await info()).bells === 1, 'the same bell counted twice');
+  await bot('hold', {}, 200);
+  await expect(await page.evaluate(() => window.__game.game.bellShow <= 0), 'the bell count did not go away again');
+  console.log(`[bells] ${bells.length} on the street (${bells.filter((b) => b.top).length} at the top of a pine); walking under one does nothing, a jump rings it once, the count comes up and goes away`);
+  const r3 = await page.evaluate(() => window.__bot.bad);
+  if (r3.length) await fail('invariants broken in the bells run: ' + r3.slice(0, 5).join(' | '));
 }
 
 let fpsLine = 'skipped (stills run)';

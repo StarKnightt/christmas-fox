@@ -9,6 +9,7 @@ import { Particles, Snowfall, buildLights, drawSparkle } from './fx.js';
 import { Sound, BEAT } from './audio.js';
 import { displayText, drawText, drawTextO, textCanvas, textWidth, keycap } from './font.js';
 import { BULB_COLORS } from './art.js';
+import { buildBells, drawBell, BELL_DROP } from './bells.js';
 
 const STEP = 1 / 120;
 const STAR_KEY = 'christmas-fox:star-prompt-seen';
@@ -68,6 +69,7 @@ export class Game {
     this.level = new Level();
     this.bg = buildBackground();
     this.world = buildWorld();
+    this.bellSpots = buildBells(this.world.strings.wires);
     this.lights = buildLights();
     this.fox = new Fox(this.level);
     this.parts = new Particles();
@@ -112,6 +114,8 @@ export class Game {
     this.fin = null; this.endT = -1; this.iris = null;
     this.pendingToss = null; this.nearDoor = null; this._lastLetter = -1; this._lastLetter2 = -1;
     this.wayHint = null; this.foxLit = false;
+    this.bells = this.bellSpots.map((b) => ({ ...b, rung: false, gold: false, sw: 0, sv: 0 }));
+    this.bellN = 0; this.bellRun = 0; this.bellAt = -9; this.bellShow = 0;
     for (const l of this.world.lamps) l.lv = LAMP_DIM;
     this.wind = 0;
     this.birds = [
@@ -205,6 +209,7 @@ export class Game {
     this._presents(dt, inp);
     this._houses(dt);
     this._critters(dt);
+    this._bells(dt);
     if (this.fin) this._finale(dt);
     this.sound.tick(dt);
 
@@ -398,6 +403,29 @@ export class Game {
       h.lit = clamp((h.t - 1.1) / 0.9, 0, 1);
       // the family waves again whenever the fox trots past later on
       if (h.t > 7 && Math.abs(this.fox.x - h.doorCX) < 30 && (h.waveAgain || 0) < this.t - 6) h.waveAgain = this.t;
+    }
+  }
+
+  /** Bells on the strings of lights: a jump from underneath rings one, and it stays gold. */
+  _bells(dt) {
+    const fox = this.fox;
+    if (this.bellShow > 0) this.bellShow -= dt;
+    for (const b of this.bells) {
+      if (b.sw !== 0 || b.sv !== 0) {
+        b.sv += (-70 * b.sw - 3.2 * b.sv) * dt; b.sw += b.sv * dt;
+        if (Math.abs(b.sw) < 0.05 && Math.abs(b.sv) < 0.5) { b.sw = 0; b.sv = 0; }
+      }
+      // the fox's head has to reach the lip
+      if (Math.abs(fox.x - b.x) > 7 || fox.y - 15 > b.y + BELL_DROP - 1 || fox.y - 3 < b.y) continue;
+      const push = fox.vx >= 0 ? 1 : -1;
+      if (!b.rung && this.state === 'play') {
+        b.rung = true; b.gold = true; this.bellN++;
+        if (this.t - this.bellAt > 3) this.bellRun = 0;
+        this.bellAt = this.t; this.bellShow = 3;
+        this.sound.ring(this.bellRun++);
+        b.sv += push * 22;
+        for (let k = 0; k < 6; k++) this.parts.sparkle(b.x + (Math.random() - 0.5) * 10, b.y + 3 + (Math.random() - 0.5) * 8, k % 2 ? P.gold1 : P.snow0, 0.3 + Math.random() * 0.3, (Math.random() - 0.5) * 14, -10);
+      } else if (Math.abs(b.sw) < 0.6 && Math.abs(b.sv) < 6) b.sv += push * 12; // a rung bell still swings when nudged
     }
   }
 
@@ -598,6 +626,12 @@ export class Game {
     this._glowStreet(g, camX, t, festive);
     this._drawHouses(g, camX, t);
     this._drawStrings(g, camX, t);
+    for (const b of this.bells) {
+      if (b.x < camX - 8 || b.x > camX + VW + 8) continue;
+      // every bell stirs a little in the wind; one not yet rung catches the light now and then
+      drawBell(g, b.x, b.y, b.sw + Math.sin(t * 1.3 + b.x * 0.05) * 0.62, b.gold);
+      if (!b.gold) { const u = (t * 0.28 + b.x * 0.013) % 1; if (u < 0.06) drawSparkle(g, b.x - 2, b.y + 3, 1, P.snow0, 1 - u / 0.06); }
+    }
     this._drawTree(g, camX, t);
     this.parts.draw(g, camX, 'back', camX);
     // sleds and snowmen, which react when touched
@@ -1065,6 +1099,14 @@ export class Game {
           g.fillRect(x + 1, y + 3, 7, 1); g.fillRect(x + 4, y + 2, 1, 7); g.fillRect(x + 1, y + 5, 7, 1);
         }
       });
+      // bells rung: shows for a moment after each ring, then gets out of the way
+      if (this.bellShow > 0) {
+        const hop = this.bellShow > 2.85 ? 1 : 0;
+        g.globalAlpha = clamp(this.bellShow / 0.4, 0, 1);
+        drawBell(g, 69, y + 1 - hop, 0, true);
+        drawTextO(g, `${this.bellN}/${this.bells.length}`, 76, y + 3 - hop, P.gold0, 0);
+        g.globalAlpha = 1;
+      }
     }
     // controls, once, until they have been used
     if (this.hintA > 0.02) {
@@ -1171,6 +1213,15 @@ export class Game {
         x += 10;
       }
       drawTextO(g, label, x + 4, 73, P.ui, 0);
+      if (this.bellN > 0) {
+        const all = this.bellN === this.bells.length;
+        const bl = all ? `ALL ${this.bellN} BELLS RUNG` : `${this.bellN} OF ${this.bells.length} BELLS RUNG`;
+        const bx = Math.round(cx - (textWidth(bl) + 10) / 2);
+        g.globalAlpha = clamp((et - 2.1) / 0.5, 0, 1);
+        drawBell(g, bx + 3, 83, 0, true);
+        drawTextO(g, bl, bx + 10, 85, P.gold0, 0);
+        if (all) drawSparkle(g, bx + 3, 82, Math.sin(t * 5) > 0 ? 2 : 1, P.snow0, 0.9);
+      }
       g.globalAlpha = 1;
     }
     if (hide) return;
@@ -1304,6 +1355,7 @@ export class Game {
           starT: game.fin ? +game.fin.starT.toFixed(2) : -1, dropT: +f.dropT.toFixed(2), playT: +game.playT.toFixed(2),
           particles: game.parts.list.length + game.sky.list.length, rcam: game.rcamX || 0,
           endT: +game.endT.toFixed(2), ground: groundAt(f.x), near: game.nearDoor ? game.nearDoor.id : null,
+          bells: game.bellN, bellsAll: game.bells.length,
         };
       },
       stats() {

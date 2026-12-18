@@ -1,11 +1,12 @@
 // Does the "dev" script in package.json really start the game?
 //   node tools/devscript.mjs
 //
-// `npm run dev` and `pnpm dev` do the same thing: put node_modules/.bin on the PATH and run
-// the script's command line from the project folder. This starts the script both ways:
-//   1. through the package runner this project uses (`pnpm run dev`);
-//   2. as the bare command with node_modules/.bin first on the PATH, which is what
-//      `npm run dev` does. npm itself is not called: this project uses pnpm only.
+// The brief says "runs from npm run dev", so this starts the script three ways:
+//   1. `npm run dev`, exactly as the brief names it. This is the only place npm is used:
+//      the project is installed and built with pnpm. `npm run` installs nothing and writes
+//      no lock file, and its update check is switched off so it makes no network call;
+//   2. `pnpm run dev`, the way the project is normally run;
+//   3. the bare command with node_modules/.bin first on the PATH.
 // Each time it opens the address the server prints, in Chrome on the GPU, and plays the
 // first second. The server is a child of this process and is stopped on every way out.
 import { spawn, spawnSync } from 'node:child_process';
@@ -65,13 +66,17 @@ async function serve(label, command, env) {
   await gone;
 }
 
+const before = fs.readdirSync(ROOT).sort().join('|');
+await serve('npm run dev', 'npm run dev', { ...process.env, npm_config_update_notifier: 'false', npm_config_fund: 'false', npm_config_audit: 'false' });
+const after = fs.readdirSync(ROOT).sort().join('|');
+if (after !== before) await fail(`npm run dev changed the project folder: ${after.split('|').filter((f) => !before.split('|').includes(f)).join(', ')}`);
 await serve('pnpm run dev', 'pnpm run dev', process.env);
 
-// what `npm run dev` does: the script's own command line, with node_modules/.bin first on the PATH
+// the script's own command line, with node_modules/.bin first on the PATH
 const env = { ...process.env };
 const key = Object.keys(env).find((k) => k.toLowerCase() === 'path') || 'PATH';
 env[key] = path.join(ROOT, 'node_modules', '.bin') + path.delimiter + (env[key] || '');
-await serve(`"${script}" with node_modules/.bin on the PATH (what npm run dev runs)`, script, env);
+await serve(`"${script}" with node_modules/.bin on the PATH`, script, env);
 
-console.log(`[PASS] the dev script ("${script}") starts the game both ways`);
+console.log(`[PASS] the dev script ("${script}") starts the game from npm run dev, from pnpm run dev and as the bare command`);
 await h.bye(0);

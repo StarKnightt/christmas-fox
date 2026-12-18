@@ -199,9 +199,11 @@ Units are internal pixels and seconds. The fox is about 12 px wide; a house is 8
 | Measure | Value |
 | --- | --- |
 | Street | 3822 px, about 12 screens, five houses 320 to 860 px apart |
+| Bells | 21: 19 on the strings of lights between the first house and the last, 2 at the tips of pines |
 | Clean run, start to end card | 59 s (41 s of play, then the finale) |
-| First-time pace, start to end card | 89 s |
-| One sitting at that pace, title to a settled end card | 98 s |
+| Clean run that rings every bell | 76 s |
+| First-time pace, no bells, start to end card | 89 s; the whole sitting 98 s |
+| First-time pace, every bell, start to end card | 119 s; the whole sitting 128 s |
 
 - **Size the level with a stopwatch, not by eye.** The first street was 2452 px. It felt
   full, and a clean run was over in 41 s: half the target. Nothing in a screenshot shows this.
@@ -209,10 +211,33 @@ Units are internal pixels and seconds. The fox is about 12 px wide; a house is 8
   An extra hop in a climb adds under a second. To add half a minute the street itself has to
   grow, so plan the length before dressing it.
 - **Write the first-time pace down before measuring it.** `tools/pace.mjs` runs the level
-  twice: flat out, and with fixed pauses (3 s reading the title, 2.5 s trying the controls,
+  flat out and with fixed pauses (3 s reading the title, 2.5 s trying the controls,
   0.7 s looking at each climb, 0.3 s lining up each jump, one fall per climb, 3 s watching
   each delivery, 6 s on the end card). Fixing the pauses first stops them being tuned to
   flatter the result. It is a model: only people playing can say how long people take.
+- **Set the pass window round the target, not round the result.** The first window was 90 to
+  150 s, and a 98 s sitting passed a check that was meant to hold "about two minutes". It was
+  redrawn as 120 s give or take 15, and the rule for the new content (the model rings every
+  bell: stop under it, line up, jump) was written into the tool before the first timed run.
+- **When a level is long enough to look at but short on the clock, add things to do, not
+  ground.** Two reviews of the longer street said the same thing: no more street, more to do
+  on it. Time in a platformer comes from distance, climbs, stops and misses. A hop taken at a
+  run costs nothing, because the fox keeps its speed in the air. So a thing to do only adds
+  time if it makes the player stop, aim or go out of the way.
+- **Bells on the strings of lights** were the answer here. One hangs at the low point of each
+  span of wire (two on a span of 150 px or more), 20 to 46 px above the snow: above the fox's
+  head, inside a jump. Each costs under a second on a clean run and about a second and a half
+  at a first-time pace; nineteen of them and two pine-top climbs add 30 s to a first play
+  without a pixel of new street. They reuse what was already there (the wires, the jump, the
+  bell sound) and they fix a second complaint at once: the pines that looked climbable and
+  held nothing now hold a bell.
+- **Place collectables by rule, then look.** The bell list is generated from the wires and
+  filtered: reachable height, not over a present, a lamp head, a big pine or a roof the fox
+  can stand on, at least 40 px apart, none before the first house or in the square. The rule
+  keeps them right when the level changes; captures of every stretch catch what a rule cannot.
+- **Optional things must cost nothing to ignore and say so.** Unrung bells are pale pewter and
+  quiet, rung ones gold. The count appears for three seconds after a ring and then leaves.
+  The end card mentions bells only if one was rung.
 - **Lengthen by inserting stretches, not by rescaling.** Cut the street at a few x positions
   and move everything beyond each cut by a fixed amount, with a script that rewrites the
   level data, the hand-typed positions in the game code and the bot's route in one pass.
@@ -283,6 +308,11 @@ The ending is sequenced, not just triggered.
   script" were each first reported from something nearby: a guess at the length, the cost of
   a frame, a server started another way. Each turned out to need its own tool, and one of the
   three claims was false.
+- **Run the literal command.** The brief says `npm run dev`. The project uses pnpm, so the
+  check ran `pnpm run dev` and the bare `vite` command and called it the same thing. It
+  very nearly is, and "very nearly" is not what the line says. The check now runs the named
+  command too, with npm's update notice switched off, and fails if the project folder's
+  listing changed (npm must not leave a lock file behind).
 - **Turn every written rule into an assertion.** The check presses the real H key and counts
   the HUD pixels that change, loads the page with a fake host SDK and checks it was called,
   and plays to the ending twice to prove the one-time prompt shows once.
@@ -326,6 +356,9 @@ The ending is sequenced, not just triggered.
 | At a door, the door's own "bring a present" bubble and the fox's "nothing to drop" bubble drew on top of each other | One bubble at a time: hide the standing hint while the reaction shows |
 | Fireworks of single-pixel sparks were lost against the bright warm sky of the finale | The big ones are two rings of sparks drawn as 3 px crosses for the first half of their life, round a bright heart |
 | Fixes made after the last review were reported as part of a reviewed build | A change made after a review has not been reviewed. Run another round, or say so |
+| "About two minutes" was held to a 90 to 150 s window, and a 98 s sitting passed | Draw the window round the target (120 s give or take 15) before measuring |
+| The answer to a short level was more street, twice, when what the walks lacked was something to do | Add an optional thing that makes the player stop and jump (bells on the wires), placed by rule along the stretches with nothing in them |
+| `npm run dev` was "checked" with pnpm and with the bare command | Run the command the brief names, as well |
 | A prop drawn round its centre had its platform written from its left edge, so the fox stood 14 px beside the roof. The bot knew the numbers and never noticed | Check every platform against its art in a capture; a player who has to look finds what a bot cannot |
 | The moon halo was drawn in fixed colours and went darker than the warmed sky | Pick halo colours lighter than the sky they sit on, per sky |
 | The star bloom was one dithered sprite scaled up over time and showed a seam | Seven pre-drawn sizes |
