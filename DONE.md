@@ -63,7 +63,7 @@ These are the critic's remaining minor points, left as they are.
 
 ## Notes for the repository
 
-- Four local commits on `main`, all with the existing git identity. There is no remote.
+- Every commit is local, on `main`, with the existing git identity. There is no remote.
 - `run-build.ps1` and `run.log` were already in the folder. They are listed in `.gitignore`
   and were not changed or committed.
 - `refs/` holds the 22 reference stills. Only `refs/CREDITS.md` is tracked.
