@@ -206,6 +206,8 @@ export class Sound {
   // ------------------------------------------------------------ music
   startMusic() { this.playing = true; this.songT = 0; this.nextStep = 0; this.finaleStep = -1; this.mode = 'play'; this.level = 0; }
   stopMusic() { this.playing = false; }
+  pause() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); }
   setLevel(n) {
     this.level = n;
     if (this.ok) this.tone.frequency.setTargetAtTime(2600 + n * 1500, this.now(), 0.6);

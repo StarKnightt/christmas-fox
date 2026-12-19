@@ -43,7 +43,7 @@ class Input {
       ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
       Space: 'jump', KeyW: 'jump', ArrowUp: 'jump',
       KeyE: 'drop', ArrowDown: 'drop', KeyS: 'drop',
-      Enter: 'start', KeyH: 'hide', KeyM: 'mute',
+      Enter: 'start', KeyH: 'hide', KeyM: 'mute', Escape: 'pause', KeyP: 'pause',
     };
     window.addEventListener('keydown', (e) => {
       const k = map[e.code];
@@ -77,7 +77,7 @@ export class Game {
     this.snow = new Snowfall();
     this.sound = new Sound();
     this.input = new Input(this.canvas);
-    this.input.onFirst = () => this.sound.init();
+    this.input.onFirst = () => { if (!this.paused) this.sound.init(); };
     this.vin = null; this.manual = false;
     this.hideUI = params.has('clean');
     this.logo1 = displayText('CHRISTMAS EVE', { scale: 2, seed: 7 });
@@ -85,6 +85,8 @@ export class Game {
     this.card = displayText('SNOWY LANE', { scale: 2, style: 'frost', snow: false, seed: 5 });
     this.merry1 = displayText('MERRY', { scale: 2, seed: 11 });
     this.merry2 = displayText('CHRISTMAS', { scale: 2, seed: 12 });
+    this.pauseCard = displayText('PAUSED', { scale: 2, style: 'frost', snow: false, seed: 9 });
+    this.paused = false;
     this.mist = this._mist();
     this.birdArt = {};
     for (const k of Object.keys(BIRD)) { const px = new Pix(5, 5); px.sprite(BIRD[k], BIRD_MAP, 0, 0); this.birdArt[k] = px.toCanvas(); }
@@ -95,7 +97,8 @@ export class Game {
     this._favicon();
     this._resize();
     window.addEventListener('resize', () => this._resize());
-    document.addEventListener('visibilitychange', () => { this.last = 0; this.acc = 0; });
+    document.addEventListener('visibilitychange', () => { this.last = 0; this.acc = 0; if (document.hidden) this._autoPause(); });
+    window.addEventListener('blur', () => this._autoPause());
   }
 
   reset() {
@@ -166,7 +169,29 @@ export class Game {
     return { left: i.down.has('left'), right: i.down.has('right'), jump: i.down.has('jump'), jumpPressed: i.take('jump'), drop: i.take('drop'), start: i.take('start') };
   }
 
+  // ------------------------------------------------------------------ pause
+  /** Pause by itself when the tab or window loses focus, but only mid-run. */
+  _autoPause() { if (this.state === 'play' && !this.paused && !this.vin && !this.iris) this._setPaused(true); }
+  _setPaused(v) {
+    this.paused = v;
+    this.input.down.clear(); this.input.pressed.clear();
+    if (v) this.sound.pause(); else this.sound.resume();
+  }
+  /** Esc or P pauses a run; Esc, P or Space carries on. Returns true when this step should not run. */
+  _pauseInput() {
+    const i = this.input;
+    if (this.paused) {
+      const go = i.take('pause') || i.take('start');
+      i.pressed.clear();
+      if (go) this._setPaused(false);
+      return true;
+    }
+    if (i.take('pause') && this.state === 'play' && !this.iris) { this._setPaused(true); return true; }
+    return false;
+  }
+
   update(dt) {
+    if (!this.vin && this._pauseInput()) return;
     this.t += dt; this.stateT += dt;
     const inp = this._in();
     if (!this.vin) {
@@ -551,7 +576,7 @@ export class Game {
         }
       }
       for (let i = f.flashes.length - 1; i >= 0; i--) { f.flashes[i].t += dt; if (f.flashes[i].t > 0.4) f.flashes.splice(i, 1); }
-      if (this.state === 'finale' && f.starT > BEAT * 12) { this.state = 'end'; this.endT = 0; }
+      if (this.state === 'finale' && f.starT > BEAT * 6) { this.state = 'end'; this.endT = 0; }
     }
     for (let k = 0; k < 6; k++) if (f.tiers[k] >= 0) f.tiers[k] += dt;
   }
@@ -1079,6 +1104,7 @@ export class Game {
     }
     // end card
     if (this.state === 'end') this._drawEnd(g, t, hide);
+    if (this.paused) this._drawPause(g);
     if (hide) { if (this.starEl) this.starEl.style.display = 'none'; return; }
 
     // HUD: five tiny presents
@@ -1308,6 +1334,15 @@ export class Game {
       const link = document.getElementById('favicon');
       if (link) link.href = c.toDataURL('image/png');
     } catch { /* cosmetic only */ }
+  }
+
+  _drawPause(g) {
+    g.globalAlpha = 0.5; g.fillStyle = P.ink; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
+    const x0 = Math.round((VW - this.pauseCard.width) / 2);
+    this._drawLetters(g, this.pauseCard, x0, 62, () => ({ a: 1, dy: 0 }));
+    g.fillStyle = P.ui; g.fillRect(VW / 2 - 40, 89, 80, 1);
+    g.fillStyle = P.uiShade; g.fillRect(VW / 2 - 40, 90, 80, 1);
+    drawTextO(g, 'PRESS ESC TO RESUME', VW / 2, 94, P.gold0, 0.5);
   }
 
   _resize() {
